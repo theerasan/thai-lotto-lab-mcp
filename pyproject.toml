@@ -1,0 +1,29 @@
+[project]
+name = "thai-lotto-lab"
+version = "0.1.0"
+description = "MCP server + static site that publishes Thai lottery guesses and measures them against pure chance."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "mcp>=2.3,<3",
+  "anthropic>=2.17,<3",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+thai-lotto-lab-mcp = "lotto_lab.server:main"
+lotto-lab = "lotto_lab.pipeline:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["lotto_lab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

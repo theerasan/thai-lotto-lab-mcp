@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "thai-lotto-lab": {
+      "command": ".venv/bin/python",
+      "args": ["-m", "lotto_lab.server"]
+    }
+  }
+}

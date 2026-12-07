@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thai Lotto Lab: guesses measured against chance</title>
+  <meta name="description" content="A statistics and AI-engineering demo: an MCP server analyses Thai Government Lottery results, publishes a guess before each draw, and measures it against pure chance. Not a prediction service.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="viz-root">
+  <header class="wrap">
+    <p class="eyebrow">Data, statistics &amp; AI-engineering demo</p>
+    <h1>Thai Lotto Lab</h1>
+    <p class="lede">Before every Thai Government Lottery draw, five strategies publish a guess. After the draw, each guess is scored and compared with what pure chance predicts. The point is to <strong>measure</strong> whether "hot", "cold" or "overdue" numbers help.</p>
+    <aside class="notice" role="note">
+      <strong>They don't help, and they can't.</strong> Every draw is independent and uniformly random. No strategy here, or anywhere, beats chance: a 2-digit guess hits 1 time in 100 whatever method picked it. Please don't use these numbers to gamble.
+    </aside>
+  </header>
+
+  <main class="wrap">
+    <section id="next" aria-labelledby="next-h">
+      <h2 id="next-h">Next draw</h2>
+      <div id="next-body" class="card"><p class="muted">Loading…</p></div>
+    </section>
+
+    <section id="live" aria-labelledby="live-h">
+      <h2 id="live-h">Published guesses vs. results</h2>
+      <p class="muted">Guesses committed to the public repository before each draw, then scored. Only guesses published before 14:00 Bangkok time on draw day count.</p>
+      <div id="live-body"></div>
+    </section>
+
+    <section id="backtest" aria-labelledby="bt-h">
+      <h2 id="bt-h">Track record over the full history</h2>
+      <p class="muted" id="bt-intro"></p>
+      <div class="table-scroll"><table id="bt-table" class="data"></table></div>
+      <p class="fineprint" id="bt-note"></p>
+      <h3>Cumulative 2-digit hits vs. chance</h3>
+      <p class="muted">Solid line: hits each strategy actually scored. Dashed line: hits expected by chance. Shaded band: where 95% of purely random guessers would end up.</p>
+      <div id="bt-charts" class="multiples"></div>
+    </section>
+
+    <section id="results" aria-labelledby="res-h">
+      <h2 id="res-h">Latest official results</h2>
+      <div class="table-scroll"><table id="res-table" class="data"></table></div>
+      <p class="fineprint" id="res-source"></p>
+    </section>
+
+    <section id="how" aria-labelledby="how-h">
+      <h2 id="how-h">How it works</h2>
+      <ol class="steps">
+        <li><strong>Data.</strong> Results come from the Government Lottery Office's own results API (glo.or.th); draws before 2010, which that API doesn't serve, come from a community archive and are labelled. A scheduled GitHub Action fetches each new draw.</li>
+        <li><strong>Guess once.</strong> Right after a result is published, the job runs five deterministic strategies and, optionally, asks Claude for a short plain-language explanation. The guess is written once to <code>data/guesses.json</code> and committed; it is never regenerated, and this page never calls Claude.</li>
+        <li><strong>Prove it came first.</strong> Each guess carries its publish time, a SHA-256 of its contents and the git commit that added it.</li>
+        <li><strong>Score honestly.</strong> After the draw, each guess is scored per prize tier and compared with the exact chance rate, with p-values. With 5 strategies × 3 tiers, about one p-value under 0.05 is expected from luck alone.</li>
+        <li><strong>Ask Claude.</strong> The same analysis is exposed as an MCP server (<code>get_draws</code>, <code>digit_frequency</code>, <code>hot_cold_numbers</code>, <code>gap_analysis</code>, <code>generate_guess</code>, <code>evaluate_guesses</code>) for Claude Desktop or Claude Code.</li>
+      </ol>
+      <p class="fineprint">Lottery participation is restricted to adults. If gambling is causing you problems, talk to someone you trust or a local support service.</p>
+    </section>
+  </main>
+
+  <footer class="wrap fineprint">
+    <p>Built by Theerasan Tonthongkam · <a id="repo-link" href="https://github.com/theerasan/thai-lotto-lab-mcp">source on GitHub</a> · not affiliated with the Government Lottery Office · <span id="built"></span></p>
+  </footer>
+  <div id="tooltip" class="tooltip" role="status" hidden></div>
+</div>
+<script src="app.js" type="module"></script>
+</body>
+</html>
