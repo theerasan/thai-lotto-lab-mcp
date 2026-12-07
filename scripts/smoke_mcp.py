@@ -1,6 +1,7 @@
-"""End-to-end check: start the MCP server over stdio like Claude Desktop does, list and call every tool.
+"""End-to-end check: list and call every tool.
 
-    .venv/bin/python scripts/smoke_mcp.py
+    .venv/bin/python scripts/smoke_mcp.py                       # spawn the server over stdio, like Claude Desktop
+    .venv/bin/python scripts/smoke_mcp.py https://<host>/mcp    # call a hosted server over streamable HTTP
 """
 
 import asyncio
@@ -27,8 +28,10 @@ CALLS = [
 
 
 async def main() -> int:
-    params = StdioServerParameters(command=sys.executable, args=["-m", "lotto_lab.server"], cwd=str(ROOT))
-    async with Client(params) as client:
+    target = sys.argv[1] if len(sys.argv) > 1 else StdioServerParameters(
+        command=sys.executable, args=["-m", "lotto_lab.server"], cwd=str(ROOT)
+    )
+    async with Client(target) as client:
         tools = await client.list_tools()
         print("tools:", ", ".join(t.name for t in tools.tools))
         failures = 0

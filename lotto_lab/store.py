@@ -27,6 +27,8 @@ DEFAULT_DATA_DIR = Path(os.environ.get("LOTTO_DATA_DIR", Path(__file__).resolve(
 
 
 def _write_json(path: Path, obj: Any) -> None:
+    if os.environ.get("LOTTO_DATA_URL"):
+        raise RuntimeError("data is read-only in remote mode (LOTTO_DATA_URL is set)")
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -36,11 +38,50 @@ def _write_json(path: Path, obj: Any) -> None:
     os.replace(tmp, path)
 
 
+# Read-only remote mode for the hosted MCP server: when LOTTO_DATA_URL is set
+# (e.g. https://raw.githubusercontent.com/<owner>/<repo>/main/data), files are
+# read over HTTP and cached for LOTTO_DATA_TTL seconds, so the hosted server
+# picks up each new draw/guess the scheduled job commits, without a redeploy.
+REMOTE_URL = os.environ.get("LOTTO_DATA_URL", "").rstrip("/")
+REMOTE_TTL = float(os.environ.get("LOTTO_DATA_TTL", "900"))
+_cache: dict[str, tuple[float, Any]] = {}
+
+
+def _read_remote(name: str, default: Any) -> Any:
+    import time
+
+    import httpx
+
+    now = time.monotonic()
+    hit = _cache.get(name)
+    if hit and now - hit[0] < REMOTE_TTL:
+        return hit[1]
+    try:
+        r = httpx.get(f"{REMOTE_URL}/{name}", timeout=20, follow_redirects=True)
+        if r.status_code == 404:
+            value = default
+        else:
+            r.raise_for_status()
+            value = r.json()
+    except (httpx.HTTPError, ValueError):
+        if hit:  # serve stale data rather than fail
+            return hit[1]
+        raise
+    _cache[name] = (now, value)
+    return value
+
+
 def _read_json(path: Path, default: Any) -> Any:
+    if REMOTE_URL:
+        return _read_remote(path.name, default)
     if not path.exists():
         return default
     with path.open(encoding="utf-8") as f:
         return json.load(f)
+
+
+def read_data_file(name: str, data_dir: Path = DEFAULT_DATA_DIR, default: Any = None) -> Any:
+    return _read_json(Path(data_dir) / name, default)
 
 
 class DrawStore:

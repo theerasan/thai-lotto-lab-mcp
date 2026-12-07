@@ -22,7 +22,7 @@ from .evaluate import score, summarize
 from .models import Draw
 from .pipeline import backtest as run_backtest
 from .pipeline import next_draw_estimate
-from .store import DrawStore, GuessStore
+from .store import DrawStore, GuessStore, read_data_file
 
 DISCLAIMER = (
     "Thai Government Lottery draws are independent and uniformly random. Past results do not change the "
@@ -178,7 +178,9 @@ def evaluate_guesses(
             n: summarize([score(strategies.generate(draws[:i], n), draws[i]) for i in bt_targets]) for n in names
         }
         return {"mode": mode, "from": since, "strategies": out, "note": DISCLAIMER}
-    bt = run_backtest(draws)
+    bt = read_data_file("backtest.json")
+    if not bt or bt.get("generated_from") != draws[-1].date:
+        bt = run_backtest(draws)
     return {
         "mode": mode,
         "from": bt["from"],
@@ -207,7 +209,25 @@ def disclaimer() -> str:
 
 
 def main() -> None:
-    mcp.run()
+    """stdio by default; streamable HTTP when PORT is set (Cloud Run) or --http is passed."""
+    import argparse
+    import os
+
+    p = argparse.ArgumentParser(prog="thai-lotto-lab-mcp")
+    p.add_argument("--http", action="store_true", help="serve MCP over streamable HTTP at /mcp")
+    p.add_argument("--host", default=os.environ.get("HOST"))
+    p.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
+    a = p.parse_args()
+    if a.http or "PORT" in os.environ:
+        mcp.run(
+            "streamable-http",
+            host=a.host or ("0.0.0.0" if "PORT" in os.environ else "127.0.0.1"),
+            port=a.port,
+            stateless_http=True,
+            json_response=True,
+        )
+    else:
+        mcp.run()
 
 
 if __name__ == "__main__":
