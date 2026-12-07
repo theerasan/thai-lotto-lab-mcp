@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thai Lotto Lab</title>
+  <meta name="description" content="A statistics and AI-engineering demo: an MCP server analyses Thai Government Lottery results, publishes guesses before each draw, and measures them against pure chance. Not a prediction service.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=58">
+</head>
+<body data-page="track">
+<div class="viz-root">
+  <nav class="topnav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="./">Thai Lotto Lab</a>
+      <span class="nav-links">
+        <a href="./" data-nav="index" data-i18n="nav.next">Next round</a>
+        <a href="track.html" data-nav="track" data-i18n="nav.track">Track record</a>
+        <a href="how.html" data-nav="how" data-i18n="nav.how">How it works</a>
+        <a id="repo-link" href="https://github.com/theerasan/thai-lotto-lab-mcp">GitHub</a>
+        <div class="lang-menu" id="lang-menu">
+          <button type="button" class="lang-trigger" id="lang-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Language / ภาษา"><span id="lang-current">English</span><i aria-hidden="true"></i></button>
+          <ul class="lang-list" id="lang-list" role="listbox" tabindex="-1" hidden>
+            <li role="option" data-lang="en">English</li>
+            <li role="option" data-lang="th">ไทย</li>
+          </ul>
+        </div>
+      </span>
+    </div>
+  </nav>
+
+  <header class="page-head wrap">
+    <h1 data-i18n="track.h1"></h1>
+    <p class="hero-sub" data-i18n="track.sub"></p>
+  </header>
+  <main class="wrap">
+    <section id="live" aria-labelledby="live-h">
+      <h2 id="live-h" data-i18n="live.h"></h2>
+      <p class="muted" data-i18n="live.intro"></p>
+      <div id="live-body"></div>
+    </section>
+    <section id="backtest" aria-labelledby="bt-h">
+      <h2 id="bt-h" data-i18n="bt.h"></h2>
+      <p class="muted" id="bt-intro"></p>
+      <div class="table-scroll"><table id="bt-table" class="data"></table></div>
+      <p class="fineprint" id="bt-note"></p>
+      <h3 data-i18n="cum.h"></h3>
+      <p class="muted" data-i18n="cum.legend"></p>
+      <div id="bt-charts" class="multiples"></div>
+    </section>
+    <section id="results" aria-labelledby="res-h">
+      <h2 id="res-h" data-i18n="res.h"></h2>
+      <div class="table-scroll"><table id="res-table" class="data"></table></div>
+      <p class="fineprint" id="res-source"></p>
+    </section>
+  </main>
+
+  <footer class="wrap fineprint">
+    <p><span data-i18n-html="footer.html"></span> · <span id="built"></span></p>
+  </footer>
+  <div id="tooltip" class="tooltip" role="status" hidden></div>
+</div>
+<script src="app.js?v=58" type="module"></script>
+</body>
+</html>

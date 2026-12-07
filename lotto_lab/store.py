@@ -26,14 +26,17 @@ from .models import Draw
 DEFAULT_DATA_DIR = Path(os.environ.get("LOTTO_DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
 
 
-def _write_json(path: Path, obj: Any) -> None:
+def _write_json(path: Path, obj: Any, text: str | None = None) -> None:
     if os.environ.get("LOTTO_DATA_URL"):
         raise RuntimeError("data is read-only in remote mode (LOTTO_DATA_URL is set)")
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=1)
-        f.write("\n")
+        if text is not None:
+            f.write(text)
+        else:
+            json.dump(obj, f, ensure_ascii=False, indent=1)
+            f.write("\n")
     os.chmod(tmp, 0o644)
     os.replace(tmp, path)
 
@@ -134,3 +137,10 @@ class GuessStore:
 
 def write_json(path: Path, obj: Any) -> None:
     _write_json(path, obj)
+
+
+def write_json_by_key(path: Path, obj: dict[str, Any]) -> None:
+    """A dict written one key per line (compact values): small files, readable diffs."""
+    sep = (",", ":")
+    body = ",\n".join(f"{json.dumps(k)}:{json.dumps(v, separators=sep, ensure_ascii=False)}" for k, v in obj.items())
+    _write_json(path, obj, "{\n" + body + "\n}\n")

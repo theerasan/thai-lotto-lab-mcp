@@ -18,6 +18,7 @@ from mcp_types import ToolAnnotations
 from pydantic import Field
 
 from . import analysis, strategies
+from .lucky import lucky_numbers as build_lucky
 from .evaluate import score, summarize
 from .models import Draw
 from .pipeline import backtest as run_backtest
@@ -188,6 +189,26 @@ def evaluate_guesses(
         "strategies": {n: bt["strategies"][n]["summary"] for n in names},
         "note": DISCLAIMER,
     }
+
+
+@mcp.tool(annotations=READ_ONLY)
+def lucky_numbers(
+    before: Annotated[
+        str | None,
+        Field(description="Build the set as if standing before this ISO date. Omit for the next draw."),
+    ] = None,
+) -> dict[str, Any]:
+    """The site's 'lucky number' showcase: five 1st-prize digits, five 3-digit and five 2-digit numbers
+    seen most often in the last 60 draws, with the counts behind each.
+
+    This is the Hot strategy presented as a set. It is for fun: these numbers have exactly the same
+    odds as any others (five 2-digit numbers match the 2-digit prize 5 times in 100).
+    """
+    history = _before(_draws(), before)
+    out = build_lucky(history)
+    out["for_draw"] = before or next_draw_estimate(history[-1].date)
+    out["note"] = DISCLAIMER
+    return out
 
 
 @mcp.tool(annotations=READ_ONLY)

@@ -156,3 +156,51 @@ def fetch_archive(iso: str, client: httpx.Client | None = None) -> Draw:
 
 def client() -> httpx.Client:
     return _client()
+
+
+# --- Every prize of a draw (for the "see all prizes" view) ------------------
+
+PRIZE_KEYS = ("near1", "second", "third", "fourth", "fifth")
+_ARCHIVE_PRIZE = {"NEAR_FIRST": "near1", "SECOND": "second", "THIRD": "third", "FOURTH": "fourth", "FIFTH": "fifth"}
+
+
+def _check_prizes(iso: str, prizes: dict) -> dict:
+    for key in PRIZE_KEYS:
+        nums = prizes.get(key) or []
+        if not nums or not all(_SIX.match(n) for n in nums):
+            raise SourceError(f"{iso}: bad {key} prize list")
+        prizes[key] = sorted(nums)
+    return prizes
+
+
+def fetch_prizes(iso: str, client: httpx.Client | None = None) -> dict:
+    """All lower prizes of one draw: GLO when it has the date, else the community archive.
+
+    Returns {"near1": [...], "second": [...], ..., "fifth": [...], "price": {...} | None, "source": ...}.
+    """
+    own = client is None
+    client = client or _client()
+    try:
+        day = date.fromisoformat(iso)
+        r = client.post(GLO_BY_DATE, json={"date": f"{day.day:02d}", "month": f"{day.month:02d}", "year": str(day.year)})
+        r.raise_for_status()
+        result = (r.json().get("response") or {}).get("result")
+        data = (result or {}).get("data") or {}
+        if all((data.get(k) or {}).get("number") for k in PRIZE_KEYS):
+            out = {k: [n["value"] for n in data[k]["number"]] for k in PRIZE_KEYS}
+            price = {k: int(float(v["price"])) for k, v in data.items() if isinstance(v, dict) and v.get("price")}
+            try:
+                return {**_check_prizes(iso, out), "price": price, "source": "glo"}
+            except SourceError:
+                pass  # malformed official list: fall back to the archive below
+        r = client.get(ARCHIVE_RAW.format(d=iso))
+        r.raise_for_status()
+        out: dict = {}
+        for line in r.text.splitlines():
+            parts = line.split()
+            if parts and parts[0] in _ARCHIVE_PRIZE:
+                out[_ARCHIVE_PRIZE[parts[0]]] = parts[1:]
+        return {**_check_prizes(iso, out), "price": None, "source": "archive"}
+    finally:
+        if own:
+            client.close()

@@ -110,3 +110,71 @@ def test_next_draw_estimate():
     assert pipeline.next_draw_estimate("2026-12-01") == "2026-12-16"
     assert pipeline.next_draw_estimate("2026-12-16") == "2027-01-01"
     assert pipeline.next_draw_estimate("2026-05-02") == "2026-05-16"
+
+
+def test_lucky_numbers_are_deterministic_and_counted():
+    from lotto_lab.lucky import lucky_numbers
+
+    h = fake_history(80, seed=3)
+    a, b = lucky_numbers(h), lucky_numbers(h)
+    assert a == b
+    assert len(a["digits"]) == len(a["three"]) == len(a["two"]) == 5
+    counts = [x["count"] for x in a["two"]]
+    assert counts == sorted(counts, reverse=True)
+    assert len({x["number"] for x in a["two"]}) == 5
+
+
+def test_lucky_history_scores_exact_and_any_order():
+    from lotto_lab.lucky import lucky_history, score_lucky
+
+    draws = [
+        Draw(date=f"2020-{m:02d}-{d:02d}", first=f"{(m * 31 + d) * 7919 % 1000000:06d}",
+             last2=f"{(m * 7 + d) % 100:02d}", back3=(f"{(m * 13 + d) % 1000:03d}", f"{(m * 17 + d * 3) % 1000:03d}"),
+             front3=(), source="test")
+        for m in range(1, 13) for d in (1, 16)
+    ] * 3
+    draws = [Draw(**{**x.to_dict(), "date": f"{2000 + i // 24}-{(i // 2) % 12 + 1:02d}-{1 if i % 2 == 0 else 16:02d}",
+                     "front3": tuple(x.front3), "back3": tuple(x.back3)}) for i, x in enumerate(draws)]
+    rec = {"two": [{"number": "06"}, {"number": "48"}], "three": [{"number": "123"}, {"number": "555"}], "digits": [{"digit": "1"}]}
+    target = Draw(date="2030-01-01", first="111222", last2="60", back3=("312", "999"), front3=("555", "000"), source="test")
+    s = score_lucky(rec, target)
+    assert s["two_marks"] == {"06": "any"} and s["two_any"] and not s["two_exact"]
+    assert s["three_marks"] == {"123": "any", "555": "exact"} and s["three_exact"]
+    assert s["digit_hits"] == [True, True, True, False, False, False]
+    assert s["chance"]["two_exact"] == 0.02 and s["chance"]["two_any"] == 0.04
+
+    h = lucky_history(draws)
+    assert h["draws"] == len(draws) - 60
+    assert all(r["date"] > r["based_on_draw"] for r in h["rounds"])
+    assert h == lucky_history(draws)  # deterministic
+
+
+def test_prizes_are_checked_and_written_one_draw_per_line(tmp_path):
+    from lotto_lab.store import write_json_by_key
+
+    good = {"near1": ["272376", "272374"], "second": ["000001"], "third": ["000002"], "fourth": ["000003"], "fifth": ["000004"]}
+    out = sources._check_prizes("2026-12-01", dict(good))
+    assert out["near1"] == ["272374", "272376"]
+    with pytest.raises(sources.SourceError):
+        sources._check_prizes("2026-12-01", {**good, "fifth": ["12345"]})
+    with pytest.raises(sources.SourceError):
+        sources._check_prizes("2026-12-01", {k: v for k, v in good.items() if k != "third"})
+
+    data = {"2026-11-16": {"near1": ["1"], "source": "glo"}, "2026-12-01": {"near1": ["2"], "price": None}}
+    path = tmp_path / "prizes.json"
+    write_json_by_key(path, data)
+    assert json.loads(path.read_text()) == data
+    assert len(path.read_text().splitlines()) == 4
+
+
+def test_round_points_and_random_comparison():
+    from lotto_lab.lucky import beats_random, points
+
+    d = Draw(date="2026-11-16", first="645654", last2="06", back3=("106", "782"), front3=("101", "938"), source="test")
+    p = points({"6", "7", "0", "8", "2"}, ["602", "408", "171", "041", "740"], ["48", "06", "85", "64", "77"], d)
+    assert p == {"digits": 10, "two": 40, "three": 0, "total": 50}
+    assert points(set(), ["601"], ["60"], d) == {"digits": 0, "two": 20, "three": 15, "total": 35}  # reversed + tod
+    assert points(set("0123456789"), ["938"], ["06"], d)["total"] == 100
+    b = beats_random(50, d)
+    assert 0.9 < b <= 1 and b == beats_random(50, d)  # high score beats most random tickets; deterministic
+    assert beats_random(0, d) < 0.2

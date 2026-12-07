@@ -3,78 +3,129 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thai Lotto Lab: guesses measured against chance</title>
-  <meta name="description" content="A statistics and AI-engineering demo: an MCP server analyses Thai Government Lottery results, publishes a guess before each draw, and measures it against pure chance. Not a prediction service.">
-  <link rel="stylesheet" href="style.css">
+  <title>Thai Lotto Lab</title>
+  <meta name="description" content="A statistics and AI-engineering demo: an MCP server analyses Thai Government Lottery results, publishes guesses before each draw, and measures them against pure chance. Not a prediction service.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Sriracha&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=58">
 </head>
-<body>
+<body data-page="index">
 <div class="viz-root">
-  <header class="wrap">
-    <p class="eyebrow">Data, statistics &amp; AI-engineering demo</p>
-    <h1>Thai Lotto Lab</h1>
-    <p class="lede">Before every Thai Government Lottery draw, five strategies publish a guess. After the draw, each guess is scored and compared with what pure chance predicts. The point is to <strong>measure</strong> whether "hot", "cold" or "overdue" numbers help.</p>
-    <aside class="notice" role="note">
-      <strong>They don't help, and they can't.</strong> Every draw is independent and uniformly random. No strategy here, or anywhere, beats chance: a 2-digit guess hits 1 time in 100 whatever method picked it. Please don't use these numbers to gamble.
-    </aside>
+  <nav class="topnav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="./">Thai Lotto Lab</a>
+      <span class="nav-links">
+        <a href="./" data-nav="index" data-i18n="nav.next">Next round</a>
+        <a href="track.html" data-nav="track" data-i18n="nav.track">Track record</a>
+        <a href="how.html" data-nav="how" data-i18n="nav.how">How it works</a>
+        <a id="repo-link" href="https://github.com/theerasan/thai-lotto-lab-mcp">GitHub</a>
+        <div class="lang-menu" id="lang-menu">
+          <button type="button" class="lang-trigger" id="lang-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Language / ภาษา"><span id="lang-current">English</span><i aria-hidden="true"></i></button>
+          <ul class="lang-list" id="lang-list" role="listbox" tabindex="-1" hidden>
+            <li role="option" data-lang="en">English</li>
+            <li role="option" data-lang="th">ไทย</li>
+          </ul>
+        </div>
+      </span>
+    </div>
+  </nav>
+
+  <header class="hero wrap">
+    <p class="eyebrow" id="hero-date" data-i18n="hero.eyebrow">Next round</p>
+    <h1 id="hero-h1" data-i18n="hero.h1">Next Round</h1>
+    <p class="hero-sub"><span id="hero-sub" data-i18n="hero.sub"></span> <span class="pill" data-i18n="pill.fun"></span></p>
+    <div class="stack" id="stack" aria-live="polite">
+      <div class="env" id="envelope">
+        <div class="env-top"><span class="env-brand hand"><span data-i18n="env.from"></span> LOTTO LAB</span></div>
+        <div class="env-zone">
+          <div class="env-gap" aria-hidden="true"></div>
+          <div class="env-strip" aria-hidden="true"></div>
+          <div class="env-peel" aria-hidden="true"></div>
+          <div class="env-tab" id="env-tab" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="env.aria">
+            <span data-i18n="env.pull"></span><b aria-hidden="true">›</b>
+          </div>
+        </div>
+        <div class="env-body">
+          <div class="env-label hand"><span class="to" data-i18n="env.to"></span><span data-i18n="env.label"></span><b id="env-date"></b></div>
+          <div class="env-postage" aria-hidden="true"><img src="img/stamp.jpg" alt="" width="389" height="277"></div>
+          <div class="env-stamp"><span data-i18n="t.digits"></span><small>LOTTO LAB</small></div>
+        </div>
+      </div>
+      <article class="ticket" data-kind="two" tabindex="0">
+        <div class="paper"><div class="main"><div class="t-head"><span class="t-label" data-i18n="t.two"></span><span class="t-mini"></span></div><div class="t-body"></div></div>
+        <div class="stub"><span>LOTTO LAB</span><i class="barcode"></i></div></div>
+      </article>
+      <article class="ticket" data-kind="three" tabindex="0">
+        <div class="paper"><div class="main"><div class="t-head"><span class="t-label" data-i18n="t.three"></span><span class="t-mini"></span></div><div class="t-body"></div></div>
+        <div class="stub"><span>LOTTO LAB</span><i class="barcode"></i></div></div>
+      </article>
+      <article class="ticket" data-kind="digits" tabindex="0">
+        <div class="paper"><div class="main"><div class="t-head"><span class="t-label" data-i18n="t.digits"></span><span class="t-mini"></span></div><div class="t-body"></div></div>
+        <div class="stub"><span>LOTTO LAB</span><i class="barcode"></i></div></div>
+      </article>
+    </div>
+    <p class="env-hint" id="env-hint"><span data-i18n="env.hint"></span> <button type="button" class="link-btn" id="env-open" data-i18n="env.open"></button></p>
+    <p class="stack-hint" id="stack-hint" data-i18n="stack.hint" hidden></p>
+    <div class="cta-row">
+      <button type="button" class="btn" id="check-btn" aria-haspopup="dialog" data-i18n="chk.cta"></button>
+      <button type="button" class="btn secondary" id="history-btn" data-i18n="hist.cta"></button>
+      <button type="button" class="btn secondary" id="back-btn" data-i18n="hist.back" hidden></button>
+    </div>
+    <dialog class="check-card" id="check" aria-labelledby="check-h">
+     <div class="check-inner">
+      <button type="button" class="check-close" id="check-close" data-i18n-aria="chk.close">
+        <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <h2 id="check-h" data-i18n="chk.h"></h2>
+      <div class="round-menu" id="round-menu">
+        <span class="round-cap" id="round-cap" data-i18n="chk.round"></span>
+        <button type="button" class="round-trigger" id="round-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="round-cap round-trigger">
+          <span id="round-current"></span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ul class="round-list" id="round-list" role="listbox" tabindex="-1" aria-labelledby="round-cap" hidden></ul>
+      </div>
+      <fieldset class="otp" id="otp">
+        <legend data-i18n="chk.number"></legend>
+        <div class="otp-boxes" id="otp-boxes"></div>
+      </fieldset>
+      <div class="check-result" id="check-result" aria-live="polite"></div>
+      <p class="fineprint" data-i18n="chk.note"></p>
+     </div>
+    </dialog>
+    <section class="describe past" id="past" hidden aria-live="polite">
+      <div class="result-card" id="result-card"></div>
+      <p id="past-verdict" class="desc-text"></p>
+      <div id="past-record"></div>
+    </section>
+    <section class="describe" id="describe" aria-labelledby="desc-h">
+      <div id="avg-score"></div>
+      <h2 id="desc-h" data-i18n="desc.h"></h2>
+      <p id="desc-text" class="desc-text"></p>
+      <ul id="desc-list" class="desc-list"></ul>
+      <p class="odds" id="odds" data-i18n="odds.note"></p>
+      <p class="meta" id="desc-meta"></p>
+    </section>
   </header>
 
-  <main class="wrap">
-    <section id="next" aria-labelledby="next-h">
-      <h2 id="next-h">Next draw</h2>
-      <div id="next-body" class="card"><p class="muted">Loading…</p></div>
-    </section>
-
-    <section id="numerology" aria-labelledby="num-h">
-      <h2 id="num-h">Your numerology numbers <span class="pill">for fun</span></h2>
-      <p class="muted">Horoscope-style numbers made from your birth date and the draw date. They're tested against chance like every other strategy on this page. Your birth date stays in your browser.</p>
-      <form id="num-form" class="num-form">
-        <label for="birth">Birth date</label>
-        <input id="birth" name="birth" type="date" min="1900-01-01" max="2026-12-31" required>
-        <button type="submit">Show my numbers</button>
-      </form>
-      <div id="num-card" class="num-card" hidden></div>
-    </section>
-
-    <section id="live" aria-labelledby="live-h">
-      <h2 id="live-h">Published guesses vs. results</h2>
-      <p class="muted">Guesses committed to the public repository before each draw, then scored. Only guesses published before 14:00 Bangkok time on draw day count.</p>
-      <div id="live-body"></div>
-    </section>
-
-    <section id="backtest" aria-labelledby="bt-h">
-      <h2 id="bt-h">Track record over the full history</h2>
-      <p class="muted" id="bt-intro"></p>
-      <div class="table-scroll"><table id="bt-table" class="data"></table></div>
-      <p class="fineprint" id="bt-note"></p>
-      <h3>Cumulative 2-digit hits vs. chance</h3>
-      <p class="muted">Solid line: hits each strategy actually scored. Dashed line: hits expected by chance. Shaded band: where 95% of purely random guessers would end up.</p>
-      <div id="bt-charts" class="multiples"></div>
-    </section>
-
-    <section id="results" aria-labelledby="res-h">
-      <h2 id="res-h">Latest official results</h2>
-      <div class="table-scroll"><table id="res-table" class="data"></table></div>
-      <p class="fineprint" id="res-source"></p>
-    </section>
-
-    <section id="how" aria-labelledby="how-h">
-      <h2 id="how-h">How it works</h2>
-      <ol class="steps">
-        <li><strong>Data.</strong> Results come from the Government Lottery Office's own results API (glo.or.th); draws before 2010, which that API doesn't serve, come from a community archive and are labelled. A scheduled GitHub Action fetches each new draw.</li>
-        <li><strong>Guess once.</strong> Right after a result is published, the job runs five deterministic strategies and, optionally, asks Claude for a short plain-language explanation. The guess is written once to <code>data/guesses.json</code> and committed; it is never regenerated, and this page never calls Claude.</li>
-        <li><strong>Prove it came first.</strong> Each guess carries its publish time, a SHA-256 of its contents and the git commit that added it.</li>
-        <li><strong>Score honestly.</strong> After the draw, each guess is scored per prize tier and compared with the exact chance rate, with p-values. With 5 strategies × 3 tiers, about one p-value under 0.05 is expected from luck alone.</li>
-        <li><strong>Ask Claude.</strong> The same analysis is exposed as an MCP server (<code>get_draws</code>, <code>digit_frequency</code>, <code>hot_cold_numbers</code>, <code>gap_analysis</code>, <code>generate_guess</code>, <code>evaluate_guesses</code>) for Claude Desktop or Claude Code.</li>
-      </ol>
-      <p class="fineprint">Lottery participation is restricted to adults. If gambling is causing you problems, talk to someone you trust or a local support service.</p>
-    </section>
-  </main>
-
   <footer class="wrap fineprint">
-    <p>Built by Theerasan Tonthongkam · <a id="repo-link" href="https://github.com/theerasan/thai-lotto-lab-mcp">source on GitHub</a> · not affiliated with the Government Lottery Office · <span id="built"></span></p>
+    <p><span data-i18n-html="footer.html"></span> · <span id="built"></span></p>
   </footer>
+  <div class="sheet-backdrop" id="sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+      <div class="sheet-bar">
+        <button type="button" class="link-btn" id="sheet-cancel" data-i18n="hist.cancel"></button>
+        <h3 id="sheet-h" data-i18n="hist.pick"></h3>
+        <button type="button" class="link-btn strong" id="sheet-done" data-i18n="hist.show"></button>
+      </div>
+      <div class="wheel" id="wheel" tabindex="0" role="listbox" aria-labelledby="sheet-h">
+        <div class="wheel-band" aria-hidden="true"></div>
+        <ul id="wheel-list"></ul>
+      </div>
+    </div>
+  </div>
   <div id="tooltip" class="tooltip" role="status" hidden></div>
 </div>
-<script src="app.js" type="module"></script>
+<script src="app.js?v=58" type="module"></script>
 </body>
 </html>

@@ -1,9 +1,10 @@
 // Thai Lotto Lab front end. Reads the static JSON the scheduled job writes; never calls any API.
-import { numbers, zodiac, WEEKDAYS } from "./numerology.js";
-const REPO = document.getElementById("repo-link").href.replace(/\/$/, "");
-const NAMES = { random: "Random", hot: "Hot", cold: "Cold", overdue: "Overdue", weighted: "Weighted" };
-const ODDS = { last2: "1 in 100", back3: "≈ 2 in 1,000", front3: "≈ 2 in 1,000", first: "1 in 1,000,000" };
-const LABELS = { first: "1st prize", front3: "Front 3", back3: "Back 3", last2: "Last 2" };
+import { t, lang, setLang } from "./i18n.js?v=58";
+
+const PAGE = document.body.dataset.page;
+const KEYS = ["random", "hot", "cold", "overdue", "weighted"];
+const name = (n) => t("names")[n];
+const label = (k) => t("labels")[k];
 
 function el(tag, attrs = {}, ...children) {
   const n = document.createElement(tag);
@@ -15,115 +16,572 @@ function el(tag, attrs = {}, ...children) {
   return n;
 }
 
-const bkk = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const fmtDate = (iso) => day.format(new Date(iso + "T00:00:00Z"));
+const locale = () => (lang === "th" ? "th-TH" : "en-GB");
+const fmtDate = (iso) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
+const fmtTime = (iso) => new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(iso));
 const pct = (x, d = 2) => (x == null ? "–" : (x * 100).toFixed(d) + "%");
 const fmtP = (p) => (p == null ? "–" : p < 0.001 ? "<0.001" : p.toFixed(3));
 
-async function load(name) {
-  const r = await fetch(`data/${name}.json`, { cache: "no-cache" });
-  if (!r.ok) throw new Error(`${name}.json: ${r.status}`);
+async function load(file) {
+  const r = await fetch(`data/${file}.json`, { cache: "no-cache" });
+  if (!r.ok) throw new Error(`${file}.json: ${r.status}`);
   return r.json();
 }
 
-function renderNext(guesses, meta) {
-  const box = document.getElementById("next-body");
-  box.replaceChildren();
-  const g = guesses.at(-1);
-  if (!g) {
-    box.append(el("p", { class: "muted" }, "No guess published yet."));
-    return;
+// Static text in the page: data-i18n (text) and data-i18n-html (our own markup from i18n.js).
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.title = t(`title.${PAGE}`);
+  for (const n of document.querySelectorAll("[data-i18n]")) n.textContent = t(n.dataset.i18n);
+  for (const n of document.querySelectorAll("[data-i18n-html]")) n.innerHTML = t(n.dataset.i18nHtml);
+  for (const n of document.querySelectorAll("[data-i18n-aria]")) n.setAttribute("aria-label", t(n.dataset.i18nAria));
+  for (const a of document.querySelectorAll("[data-nav]")) a.classList.toggle("active", a.dataset.nav === PAGE);
+  for (const o of document.querySelectorAll("#lang-list [role=option]")) {
+    o.setAttribute("aria-selected", String(o.dataset.lang === lang));
+    if (o.dataset.lang === lang) document.getElementById("lang-current").textContent = o.textContent;
   }
-  const head = g.strategies[g.headline_strategy];
-  const pending = !g.evaluation;
-  box.append(
-    el("p", { class: "muted" },
-      pending
-        ? `Guess for the draw expected on ${fmtDate(g.target_draw_estimate)}, using results up to ${fmtDate(g.based_on_draw)}. Headline strategy: ${NAMES[g.headline_strategy]}.`
-        : `Latest guess has been scored against the ${fmtDate(g.result_draw)} draw; the next guess appears after the next result.`),
-    el("div", { class: "next-grid" },
-      ["first", "front3", "back3", "last2"].map((k) =>
-        el("div", { class: "prize" },
-          el("div", { class: "label" }, LABELS[k]),
-          el("div", { class: "num" }, head[k]),
-          el("div", { class: "odds" }, `chance: ${ODDS[k]}`)))),
-  );
-  const t = el("table", { class: "data" },
-    el("thead", {}, el("tr", {}, el("th", {}, "Strategy"), ["first", "front3", "back3", "last2"].map((k) => el("th", {}, LABELS[k])))),
-    el("tbody", {}, Object.entries(g.strategies).map(([name, p]) =>
-      el("tr", {}, el("td", {}, NAMES[name], el("span", { class: "sub" }, meta.strategies[name] || "")),
-        ["first", "front3", "back3", "last2"].map((k) => el("td", { class: "mono" }, p[k]))))));
-  box.append(el("div", { class: "table-scroll" }, t));
-  box.append(el("div", { class: "meta" },
-    el("span", {}, "Published ", el("strong", {}, bkk.format(new Date(g.published_at)) + " (Bangkok)")),
-    el("span", {}, "SHA-256 ", el("code", {}, g.sha256.slice(0, 16) + "…")),
-    el("a", { href: `${REPO}/commits/main/data/guesses.json` }, "verify in git history")));
-  if (g.explanation) {
-    box.append(el("div", { class: "explain" },
-      g.explanation.text.split(/\n+/).map((p) => el("p", {}, p)),
-      el("p", { class: "fineprint" }, `Explanation written once by Claude (${g.explanation.model}) when the guess was published.`)));
+  const steps = document.getElementById("how-steps");
+  if (steps) {
+    steps.replaceChildren();
+    for (const html of t("how.steps")) { const li = document.createElement("li"); li.innerHTML = html; steps.append(li); }
   }
 }
 
-function renderLive(guesses, meta) {
+const ORDER = ["two", "three", "digits"]; // back -> front
+
+function setOrder(front) {
+  const order = ORDER.filter((k) => k !== front).concat(front);
+  for (const tk of document.querySelectorAll(".ticket")) tk.dataset.pos = order.indexOf(tk.dataset.kind);
+}
+
+let front = null; // ticket the visitor brought forward (kept across re-renders)
+
+// ---- Envelope: drag the tear strip across to reveal the tickets ----
+let openEnvelope = () => {};
+
+function bindEnvelope() {
+  const env = document.getElementById("envelope");
+  if (!env) return;
+  const stack = document.getElementById("stack");
+  const tab = document.getElementById("env-tab");
+  const zone = env.querySelector(".env-zone");
+  const hint = document.getElementById("env-hint");
+  const tickets = [...stack.querySelectorAll(".ticket")];
+  stack.classList.add("sealed");
+  tickets.forEach((tk) => (tk.inert = true));
+  let x = 0, dragging = false, startX = 0, startPos = 0, opened = false;
+  const width = () => zone.getBoundingClientRect().width;
+  const set = (v, snap = false) => {
+    x = Math.max(0, Math.min(width(), v));
+    env.classList.toggle("snap", snap);
+    env.classList.toggle("pulled", x > 4);
+    env.style.setProperty("--x", `${x}px`);
+    tab.setAttribute("aria-valuenow", String(Math.round((x / width()) * 100)));
+  };
+  openEnvelope = (instant = false) => {
+    if (opened) return;
+    opened = true;
+    dragging = false;
+    set(width(), true);
+    env.classList.add("open");
+    stack.classList.add("revealing");
+    stack.classList.remove("sealed");
+    tickets.forEach((tk) => (tk.inert = false));
+    hint.hidden = true;
+    document.getElementById("stack-hint").hidden = false;
+    const done = () => { env.remove(); stack.classList.remove("revealing"); };
+    if (instant) done(); else setTimeout(done, 1300);
+  };
+  const start = (e) => {
+    if (opened) return;
+    dragging = true;
+    startX = e.clientX;
+    startPos = x;
+    env.classList.add("dragging");
+    tab.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+  const move = (e) => {
+    if (!dragging) return;
+    set(Math.max(x, startPos + e.clientX - startX)); // a torn strip can't be un-torn
+    if (x >= width() * 0.97) openEnvelope();
+  };
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    env.classList.remove("dragging");
+    if (x > width() * 0.8) openEnvelope(); // otherwise it stays torn where you let go
+  };
+  tab.addEventListener("pointerdown", start);
+  tab.addEventListener("pointermove", move);
+  tab.addEventListener("pointerup", end);
+  tab.addEventListener("pointercancel", end);
+  tab.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); set(x + width() * 0.12, true); if (x >= width() * 0.97) openEnvelope(); }
+    else if (e.key === "Enter" || e.key === " " || e.key === "End") { e.preventDefault(); openEnvelope(); }
+  });
+  document.getElementById("env-open").addEventListener("click", () => openEnvelope());
+  window.addEventListener("resize", () => { if (!opened && x > 0) set(0); });
+}
+
+function bindTickets() {
+  for (const tk of document.querySelectorAll(".ticket")) {
+    const go = () => { front = tk.dataset.kind; setOrder(front); };
+    tk.addEventListener("click", go);
+    tk.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  }
+  setOrder("digits");
+}
+
+// Big lucky digits, each with how many times it appeared underneath.
+const bigDigits = (digits, counts) => el("div", { class: "t-big" }, digits.map((d, i) =>
+  el("span", { class: "dg" }, el("b", {}, d), counts[i] != null ? el("small", {}, t("t.times", counts[i])) : "")));
+
+function fill(kind, mini, ...body) {
+  const tk = document.querySelector(`.ticket[data-kind="${kind}"]`);
+  tk.setAttribute("aria-label", t(`t.${kind}`));
+  tk.querySelector(".t-mini").textContent = mini;
+  tk.querySelector(".t-body").replaceChildren(...body);
+}
+
+// Average score of the same tickets over every past round (summary from meta.json).
+function renderAvgScore(S) {
+  const box = document.getElementById("avg-score");
+  if (!S) { box.replaceChildren(); return; }
+  box.replaceChildren(el("div", { class: "score avg" },
+    el("div", { class: "score-num" }, el("b", {}, S.mean.toFixed(1)), el("span", {}, "/100")),
+    el("div", { class: "score-info" },
+      el("div", { class: "score-h" }, t("avg.h", S.months ?? 3)),
+      el("div", { class: "score-bar" }, el("i", { style: `width:${S.mean}%` })),
+      el("p", { class: "score-beats" }, t("avg.beats", Math.round(S.beats_mean * 100))),
+      el("p", { class: "fineprint" }, t("avg.sub", S.rounds, fmtDate(S.from), fmtDate(S.to))),
+      el("details", { class: "score-how" }, el("summary", {}, t("score.how")), el("p", {}, t("score.rule"))))));
+}
+
+function renderShowcase({ lucky, guesses, meta: siteMeta }) {
+  const past = view.mode === "past" && hist;
+  document.getElementById("past").hidden = !past;
+  document.getElementById("describe").hidden = !!past;
+  document.getElementById("back-btn").hidden = !past;
+  document.getElementById("history-btn").textContent = t(past ? "hist.other" : "hist.cta");
+  if (past) { openEnvelope(true); return renderPast(hist.rounds[view.idx]); }
+  const L = lucky.at(-1);
+  if (!L) return;
+  setOrder(front || "digits");
+  renderAvgScore(siteMeta?.lucky_score);
+  const next = guesses.find((g) => g.based_on_draw === L.based_on_draw);
+  document.getElementById("hero-date").textContent = next
+    ? t("hero.draw", fmtDate(next.target_draw_estimate)) : t("hero.after", fmtDate(L.based_on_draw));
+  const envDate = document.getElementById("env-date");
+  if (envDate) envDate.textContent = fmtDate(next ? next.target_draw_estimate : L.based_on_draw);
+  const digits = L.digits.map((d) => d.digit).join("");
+  const three = L.three.map((x) => x.number);
+  const two = L.two.map((x) => x.number);
+  fill("digits", digits, bigDigits(L.digits.map((d) => d.digit), L.digits.map((d) => d.count)),
+    el("div", { class: "t-note" }, t("t.digitsNote", L.window_draws, Math.round(L.digits_expected_count))));
+  fill("three", three.join("  "), el("div", { class: "t-row" }, three.map((n) => el("span", {}, n))), el("div", { class: "t-note" }, t("t.threeChance")));
+  fill("two", two.join("  "), el("div", { class: "t-row" }, two.map((n) => el("span", {}, n))), el("div", { class: "t-note" }, t("t.twoChance")));
+  document.getElementById("desc-text").textContent = t("desc.text", L.window_draws, fmtDate(L.window_from));
+  document.getElementById("desc-list").replaceChildren(
+    ...L.two.map((x) => el("li", {}, el("b", {}, x.number),
+      el("span", {}, t("desc.two", x.count, L.window_draws, L.two_expected_count.toFixed(1), fmtDate(x.last_seen))))),
+    ...L.three.slice(0, 2).map((x) => el("li", {}, el("b", {}, x.number),
+      el("span", {}, t("desc.three", x.count, L.three_expected_count.toFixed(2), fmtDate(x.last_seen))))));
+  const meta = [t("meta.based", fmtDate(L.based_on_draw))];
+  if (next) meta.push(t("meta.published", fmtTime(next.published_at)));
+  document.getElementById("desc-meta").textContent = meta.join(" ");
+}
+
+
+// ---- Past rounds -------------------------------------------------------------
+let view = { mode: "next", idx: null };
+let hist = null;
+
+const numSpan = (n, mark, kind) =>
+  el("span", { class: mark ? `num hit-${mark}` : "num" }, n, mark ? el("small", {}, t(`mark.${kind}.${mark}`)) : "");
+
+function renderPast(r) {
+  document.getElementById("hero-date").textContent = t("hist.eyebrow", fmtDate(r.date));
+  document.getElementById("hero-h1").textContent = t("hist.h1");
+  document.getElementById("hero-sub").textContent = r.published_at ? t("hist.subPub") : t("hist.subBack", fmtDate(r.based_on_draw));
+  const k = r.digit_hits.filter(Boolean).length;
+  fill("digits", r.digits, bigDigits([...r.digits], r.digit_counts || []), el("div", { class: "t-note" }, t("hist.digitsNote", k)));
+  fill("three", r.three.join("  "), el("div", { class: "t-row" }, r.three.map((n) => numSpan(n, r.three_marks[n], "three"))), el("div", { class: "t-note" }, t("t.threeChance")));
+  fill("two", r.two.join("  "), el("div", { class: "t-row" }, r.two.map((n) => numSpan(n, r.two_marks[n], "two"))), el("div", { class: "t-note" }, t("t.twoChance")));
+  setOrder(r.two_any ? "two" : r.three_any ? "three" : "digits");
+
+  // The main prizes: lucky-ticket digits are highlighted in every number here (not in
+  // the "see all prizes" list); a number that matches a 2- or 3-digit ticket gets an outline.
+  const res = r.result;
+  const lucky = new Set(r.digits);
+  const sk = (n) => [...n].sort().join("");
+  const picked3 = new Set(r.three.map(sk));
+  const num = (n, matched) => el("span", { class: matched ? "rnum match" : "rnum" }, digitSpans(n, lucky));
+  const row = (lab, ...v) => el("div", { class: "r-row" }, el("span", { class: "r-lab" }, lab), el("span", { class: "r-val" }, ...v));
+  const rows = [
+    row(label("first"), num(res.first, false)),
+    res.near1?.length ? row(t("prz.near1Short"), res.near1.map((n) => num(n, false))) : null,
+    res.front3.length ? row(label("front3"), res.front3.map((n) => num(n, picked3.has(sk(n))))) : null,
+    row(label("back3"), res.back3.map((n) => num(n, picked3.has(sk(n))))),
+    row(label("last2"), num(res.last2, r.two_any)),
+  ].filter(Boolean);
+  const more = el("button", { type: "button", class: "more-btn", "aria-expanded": String(prizesOpen === r.date) },
+    t(prizesOpen === r.date ? "prz.less" : "prz.more"), el("i", { "aria-hidden": "true" }));
+  const panel = el("div", { class: "all-prizes", id: "all-prizes" });
+  more.setAttribute("aria-controls", "all-prizes");
+  more.addEventListener("click", () => {
+    prizesOpen = prizesOpen === r.date ? null : r.date;
+    const isOpen = prizesOpen === r.date;
+    more.setAttribute("aria-expanded", String(isOpen));
+    more.firstChild.textContent = t(isOpen ? "prz.less" : "prz.more");
+    if (isOpen) fillPrizes(panel, r.date); else panel.replaceChildren();
+  });
+  document.getElementById("result-card").replaceChildren(el("h2", {}, t("hist.result")), scoreBlock(r), ...rows, more, panel);
+  if (prizesOpen === r.date) fillPrizes(panel, r.date);
+
+  const parts = [];
+  for (const kind of ["two", "three"]) {
+    const marks = Object.values(r[`${kind}_marks`]);
+    if (marks.includes("exact")) parts.push(t(`hist.part.${kind}.exact`));
+    else if (marks.includes("any")) parts.push(t(`hist.part.${kind}.any`));
+  }
+  document.getElementById("past-verdict").textContent = parts.length ? t("hist.hit", parts) : t("hist.miss");
+
+  const S = hist.summary;
+  const th = t("rec.th");
+  document.getElementById("past-record").replaceChildren(
+    el("h3", {}, t("rec.h", hist.draws, fmtDate(hist.from))),
+    el("div", { class: "table-scroll" }, el("table", { class: "data" },
+      el("thead", {}, el("tr", {}, th.map((x) => el("th", {}, x)))),
+      el("tbody", {}, Object.entries(t("rec.rows")).map(([key, lab]) =>
+        el("tr", {}, el("td", {}, lab), el("td", {}, S[key].hits), el("td", {}, S[key].expected.toFixed(1)), el("td", {}, fmtP(S[key].p_value))))))),
+    S.score ? el("p", { class: "rec-score" }, t("rec.score", S.score.mean.toFixed(1), Math.round(S.score.beats_mean * 100), S.score.beat_half, hist.draws)) : "",
+    el("p", { class: "fineprint" }, t("rec.digits", S.digits.mean.toFixed(2), S.digits.expected.toFixed(1)), " ", t("rec.note")));
+}
+
+// Score out of 100 for one round, with its parts and how it compares with random tickets.
+function scoreBlock(r) {
+  const P = r.points;
+  if (!P) return "";
+  const k = r.digit_hits.filter(Boolean).length;
+  const chip = (text, on) => el("span", { class: on ? "chip on" : "chip" }, text);
+  const bar = el("div", { class: "score-bar" }, el("i", { style: `width:${P.total}%` }));
+  return el("div", { class: "score" },
+    el("div", { class: "score-num" }, el("b", {}, P.total), el("span", {}, "/100")),
+    el("div", { class: "score-info" },
+      el("div", { class: "score-h" }, t("score.h")),
+      bar,
+      el("div", { class: "chips" },
+        chip(t("score.digits", k, `+${P.digits}`), P.digits > 0),
+        chip(t("score.two", `+${P.two}`), P.two > 0),
+        chip(t("score.three", `+${P.three}`), P.three > 0)),
+      el("p", { class: "score-beats" }, t("score.beats", Math.round(r.beats * 100))),
+      el("details", { class: "score-how" }, el("summary", {}, t("score.how")), el("p", {}, t("score.rule")))));
+}
+
+// A number split into digits, each marked when it is one of the lucky digits.
+const digitSpans = (n, lucky) => [...n].map((ch) => el("span", { class: lucky.has(ch) ? "rdig hit" : "rdig" }, ch));
+
+// Every lower prize of a draw, loaded on demand from data/prizes/<date>.json.
+let prizesOpen = null;
+const prizeCache = new Map();
+const NUM = new Intl.NumberFormat("en-US");
+
+async function fillPrizes(panel, iso) {
+  panel.replaceChildren(el("p", { class: "fineprint" }, t("prz.loading")));
+  if (!prizeCache.has(iso)) {
+    try { prizeCache.set(iso, await load(`prizes/${iso}`)); } catch { prizeCache.set(iso, null); }
+  }
+  if (prizesOpen !== iso) return;
+  const p = prizeCache.get(iso);
+  if (!p?.second) { panel.replaceChildren(el("p", { class: "fineprint" }, t("prz.none"))); return; }
+  const names = t("prz.names");
+  panel.replaceChildren(
+    ...Object.keys(names).filter((k) => k !== "near1").map((k) => el("section", { class: "prize-group" },
+      el("div", { class: "pg-head" }, el("h4", {}, names[k]),
+        el("span", {}, t("prz.each", p.price?.[k] ? NUM.format(p.price[k]) : null, p[k].length))),
+      el("div", { class: `pg-nums${p[k].length > 10 ? " dense" : ""}` }, p[k].map((n) => el("span", { class: "pnum" }, n))))),
+    el("p", { class: "fineprint" }, t("prz.source", p.source)));
+}
+
+// iOS-style wheel picker in a bottom sheet. Newest round first.
+const ITEM = 44;
+let sel = 0;
+
+function bindHistory() {
+  const sheet = document.getElementById("sheet");
+  const wheel = document.getElementById("wheel");
+  const list = document.getElementById("wheel-list");
+  const btn = document.getElementById("history-btn");
+  const rounds = () => hist.rounds.slice().reverse();
+  const mark = () => list.querySelectorAll("li").forEach((li, i) => li.classList.toggle("sel", i === sel));
+  const goTo = (i, smooth = true) => {
+    sel = Math.max(0, Math.min(list.children.length - 1, i));
+    wheel.scrollTo({ top: sel * ITEM, behavior: smooth ? "smooth" : "instant" });
+    mark();
+  };
+  let timer;
+  wheel.addEventListener("scroll", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { sel = Math.round(wheel.scrollTop / ITEM); mark(); }, 60);
+  });
+  const close = () => { sheet.hidden = true; document.body.style.overflow = ""; btn.focus(); };
+  const done = () => {
+    view = { mode: "past", idx: hist.rounds.length - 1 - sel };
+    close();
+    render();
+    document.querySelector(".hero").scrollIntoView({ behavior: "smooth" });
+  };
+  const open = async () => {
+    btn.disabled = true;
+    try { hist ??= await load("lucky_history"); } finally { btn.disabled = false; }
+    list.replaceChildren(...rounds().map((r, i) => {
+      const hit = r.two_any || r.three_any;
+      const li = el("li", { role: "option", "aria-label": `${fmtDate(r.date)} · ${t("score.h")} ${r.points?.total ?? "–"}/100` },
+        el("span", { class: "w-date" }, fmtDate(r.date)),
+        el("span", { class: hit ? "w-score hit" : "w-score", "aria-hidden": "true" }, r.points?.total ?? "–"));
+      li.addEventListener("click", () => (i === sel ? done() : goTo(i)));
+      return li;
+    }));
+    sheet.hidden = false;
+    document.body.style.overflow = "hidden";
+    const start = view.mode === "past" ? hist.rounds.length - 1 - view.idx : 0;
+    requestAnimationFrame(() => { goTo(start, false); wheel.focus(); });
+  };
+  btn.addEventListener("click", open);
+  document.getElementById("back-btn").addEventListener("click", () => { view = { mode: "next", idx: null }; render(); });
+  document.getElementById("sheet-cancel").addEventListener("click", close);
+  document.getElementById("sheet-done").addEventListener("click", done);
+  sheet.addEventListener("pointerdown", (e) => { if (e.target === sheet) close(); });
+  sheet.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); goTo(sel + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); goTo(sel - 1); }
+    else if (e.key === "Enter" && e.target === wheel) { e.preventDefault(); done(); }
+  });
+}
+
+// ---- Ticket checker: six OTP-style digit boxes + a draw menu (newest draw first) ----
+let roundDates = null;
+let refreshCheck = () => {};
+const PRICE_KEY = { front3: "last3f", back3: "last3b" };
+
+async function roundFile(iso) {
+  if (!prizeCache.has(iso)) {
+    try { prizeCache.set(iso, await load(`prizes/${iso}`)); } catch { prizeCache.set(iso, null); }
+  }
+  return prizeCache.get(iso);
+}
+
+// Every prize a 6-digit number wins in one draw (a number can win more than one).
+function winsFor(n, p) {
+  const wins = [];
+  if (p.first === n) wins.push("first");
+  for (const k of ["near1", "second", "third", "fourth", "fifth"]) if (p[k]?.includes(n)) wins.push(k);
+  for (const x of p.front3 || []) if (x === n.slice(0, 3)) wins.push("front3");
+  for (const x of p.back3 || []) if (x === n.slice(3)) wins.push("back3");
+  if (p.last2 === n.slice(4)) wins.push("last2");
+  return wins;
+}
+
+function bindCheck() {
+  const card = document.getElementById("check");
+  const btn = document.getElementById("check-btn");
+  const menu = document.getElementById("round-menu");
+  const trigger = document.getElementById("round-trigger");
+  const list = document.getElementById("round-list");
+  const out = document.getElementById("check-result");
+  let pick = 0, active = 0, token = 0;
+
+  const boxes = Array.from({ length: 6 }, () =>
+    el("input", { class: "otp-box", type: "text", inputmode: "numeric", pattern: "[0-9]*", autocomplete: "off" }));
+  document.getElementById("otp-boxes").replaceChildren(...boxes);
+  const value = () => boxes.map((b) => b.value).join("");
+  const focusBox = (i) => { const b = boxes[Math.max(0, Math.min(5, i))]; b.focus(); b.select(); };
+
+  const run = async () => {
+    const n = value();
+    boxes.forEach((b) => b.classList.remove("won", "lost"));
+    if (n.length < 6 || !roundDates) { out.replaceChildren(el("p", { class: "chk-prompt" }, t("chk.prompt"))); return; }
+    const mine = ++token;
+    out.replaceChildren(el("p", { class: "chk-prompt" }, t("chk.loading")));
+    const p = await roundFile(roundDates[pick]);
+    if (mine !== token) return;
+    if (!p) { out.replaceChildren(el("p", { class: "chk-prompt" }, t("chk.noData"))); return; }
+    const wins = winsFor(n, p);
+    const names = t("chk.names");
+    boxes.forEach((b) => b.classList.add(wins.length ? "won" : "lost"));
+    if (!wins.length) {
+      out.replaceChildren(el("div", { class: "chk-lose" },
+        el("strong", {}, t("chk.lose")), el("span", {}, t("chk.loseSub", p.first, p.last2))));
+      return;
+    }
+    const amt = (k) => p.price?.[PRICE_KEY[k] || k];
+    const known = wins.every((k) => amt(k));
+    out.replaceChildren(el("div", { class: "chk-win" },
+      el("strong", {}, t("chk.win")),
+      el("ul", {}, wins.map((k) => el("li", {}, el("span", {}, names[k]), amt(k) ? el("b", {}, t("chk.baht", NUM.format(amt(k)))) : ""))),
+      known ? el("p", { class: "chk-total" }, t("chk.total", NUM.format(wins.reduce((s, k) => s + amt(k), 0)))) : ""));
+  };
+
+  boxes.forEach((b, i) => {
+    let prev = "";
+    b.addEventListener("input", () => {
+      const digits = b.value.replace(/\D/g, "");
+      if (digits.length > 2 || (digits.length === 2 && !prev)) {
+        // several digits at once (fast typing, autofill): spread them across the boxes
+        [...digits.slice(0, 6 - i)].forEach((d, k) => (boxes[i + k].value = d));
+        focusBox(i + Math.min(digits.length, 6 - i));
+      } else {
+        b.value = digits.slice(-1);
+        if (b.value && i < 5) focusBox(i + 1);
+      }
+      prev = b.value;
+      run();
+    });
+    b.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !b.value && i > 0) { e.preventDefault(); boxes[i - 1].value = ""; focusBox(i - 1); run(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); focusBox(i - 1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); focusBox(i + 1); }
+    });
+    b.addEventListener("focus", () => b.select());
+    b.addEventListener("paste", (e) => {
+      const digits = (e.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6 - i);
+      if (!digits) return;
+      e.preventDefault();
+      [...digits].forEach((d, k) => (boxes[i + k].value = d));
+      focusBox(i + digits.length);
+      run();
+    });
+  });
+
+  // Draw menu, styled like the language menu.
+  const opts = () => [...list.children];
+  const highlight = (i) => {
+    const o = opts();
+    active = Math.max(0, Math.min(o.length - 1, i));
+    o.forEach((li, k) => li.classList.toggle("active", k === active));
+    o[active]?.scrollIntoView({ block: "nearest" });
+  };
+  const fillList = () => {
+    list.replaceChildren(...roundDates.map((iso, i) => {
+      const li = el("li", { role: "option", "aria-selected": String(i === pick) }, fmtDate(iso));
+      if (i === 0) li.append(el("span", { class: "round-tag" }, t("chk.latest")));
+      li.addEventListener("click", () => choose(i));
+      li.addEventListener("pointermove", () => highlight(i));
+      return li;
+    }));
+  };
+  const label = () => { if (roundDates) document.getElementById("round-current").textContent = fmtDate(roundDates[pick]); };
+  const openList = () => { list.hidden = false; trigger.setAttribute("aria-expanded", "true"); highlight(pick); list.focus(); };
+  const closeList = (focusBtn = true) => { list.hidden = true; trigger.setAttribute("aria-expanded", "false"); if (focusBtn) trigger.focus(); };
+  const choose = (i) => {
+    pick = i;
+    opts().forEach((li, k) => li.setAttribute("aria-selected", String(k === pick)));
+    label(); closeList(); run();
+  };
+  trigger.addEventListener("click", () => (list.hidden ? openList() : closeList()));
+  trigger.addEventListener("keydown", (e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); openList(); } });
+  list.addEventListener("keydown", (e) => {
+    const page = 8;
+    if (e.key === "ArrowDown") { e.preventDefault(); highlight(active + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); highlight(active - 1); }
+    else if (e.key === "PageDown") { e.preventDefault(); highlight(active + page); }
+    else if (e.key === "PageUp") { e.preventDefault(); highlight(active - page); }
+    else if (e.key === "Home") { e.preventDefault(); highlight(0); }
+    else if (e.key === "End") { e.preventDefault(); highlight(roundDates.length - 1); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(active); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeList(); }
+    else if (e.key === "Tab") closeList(false);
+  });
+  document.addEventListener("pointerdown", (e) => { if (!list.hidden && !menu.contains(e.target)) closeList(false); });
+
+  const closeDialog = () => card.close();
+  document.getElementById("check-close").addEventListener("click", closeDialog);
+  // click on the dimmed backdrop (outside the inner panel) closes it
+  card.addEventListener("click", (e) => { if (e.target === card) closeDialog(); });
+  card.addEventListener("close", () => { document.body.style.overflow = ""; closeList(false); });
+  btn.addEventListener("click", async () => {
+    card.showModal();
+    document.body.style.overflow = "hidden";
+    focusBox(value().length);
+    if (!roundDates) {
+      out.replaceChildren(el("p", { class: "chk-prompt" }, t("chk.loading")));
+      try { roundDates = await load("rounds"); } catch { out.replaceChildren(el("p", { class: "chk-prompt" }, t("chk.noData"))); return; }
+      fillList();
+    }
+    // default to the round on screen: the past round being viewed, else the latest draw
+    const onScreen = view.mode === "past" && hist ? roundDates.indexOf(hist.rounds[view.idx].date) : 0;
+    pick = Math.max(0, onScreen);
+    opts().forEach((li, k) => li.setAttribute("aria-selected", String(k === pick)));
+    label();
+    run();
+  });
+
+  refreshCheck = () => {
+    boxes.forEach((b, i) => b.setAttribute("aria-label", t("chk.digit", i + 1)));
+    if (roundDates) { fillList(); label(); }
+    if (card.open) run();
+  };
+  refreshCheck();
+}
+
+function renderLive({ guesses, meta }) {
   const box = document.getElementById("live-body");
   box.replaceChildren();
   const scored = guesses.filter((g) => g.evaluation).reverse();
   if (!scored.length) {
-    box.append(el("p", { class: "card muted" }, "No published guess has been scored yet. The first result arrives after the next draw; the full-history backtest below shows what to expect."));
+    box.append(el("p", { class: "card muted" }, t("live.none")));
     return;
   }
   const live = meta.live.strategies;
   box.append(el("div", { class: "table-scroll" }, el("table", { class: "data" },
-    el("thead", {}, el("tr", {}, el("th", {}, "Strategy"), el("th", {}, "Draws"), el("th", {}, "Last 2 hits"), el("th", {}, "Expected"), el("th", {}, "Back 3 hits"), el("th", {}, "Expected"), el("th", {}, "Avg digit matches"))),
-    el("tbody", {}, Object.keys(NAMES).map((n) => {
+    el("thead", {}, el("tr", {}, ["th.strategy", "th.draws", "th.last2Hits", "th.expected", "th.back3Hits", "th.expected", "th.avgDigits"].map((k) => el("th", {}, t(k))))),
+    el("tbody", {}, KEYS.map((n) => {
       const s = live[n].summary;
-      return el("tr", {}, el("td", {}, NAMES[n]), el("td", {}, s.draws),
+      return el("tr", {}, el("td", {}, name(n)), el("td", {}, s.draws),
         el("td", {}, s.last2.hits), el("td", {}, s.last2.expected_hits.toFixed(2)),
         el("td", {}, s.back3.hits), el("td", {}, s.back3.expected_hits.toFixed(2)),
-        el("td", {}, `${s.digits.mean_matches ?? "–"} (chance 0.6)`));
+        el("td", {}, `${s.digits.mean_matches ?? "–"} ${t("chance06")}`));
     })))));
-  box.append(el("h3", {}, "Each published guess"));
+  box.append(el("h3", {}, t("live.each")));
   box.append(el("div", { class: "table-scroll" }, el("table", { class: "data" },
-    el("thead", {}, el("tr", {}, el("th", {}, "Draw"), el("th", {}, "Result"), Object.keys(NAMES).map((n) => el("th", {}, NAMES[n])))),
+    el("thead", {}, el("tr", {}, el("th", {}, t("th.draw")), el("th", {}, t("th.result")), KEYS.map((n) => el("th", {}, name(n))))),
     el("tbody", {}, scored.map((g) => {
       const r = g.evaluation.result;
       return el("tr", {},
-        el("td", {}, fmtDate(g.result_draw), g.evaluation.published_before_draw ? "" : el("span", { class: "sub" }, "late, not counted")),
+        el("td", {}, fmtDate(g.result_draw), g.evaluation.published_before_draw ? "" : el("span", { class: "sub" }, t("live.late"))),
         el("td", { class: "mono" }, `${r.first} · ${r.last2}`),
-        Object.keys(NAMES).map((n) => {
+        KEYS.map((n) => {
           const s = g.evaluation.strategies[n];
-          const hits = ["last2", "back3", "front3", "first"].filter((k) => s[k]?.hit).map((k) => LABELS[k]);
-          return el("td", {}, hits.length ? el("span", { class: "hit" }, "✓ " + hits.join(", ")) : "no hit",
-            el("span", { class: "sub" }, `${s.digits.matches}/6 digits`));
+          const hits = ["last2", "back3", "front3", "first"].filter((k) => s[k]?.hit).map(label);
+          return el("td", {}, hits.length ? el("span", { class: "hit" }, "✓ " + hits.join(", ")) : t("live.noHit"),
+            el("span", { class: "sub" }, t("live.digits", s.digits.matches)));
         }));
     })))));
 }
 
-function renderBacktest(bt) {
+function renderBacktest({ backtest: bt }) {
   const S = bt.strategies;
-  document.getElementById("bt-intro").textContent =
-    `Walk-forward backtest over ${S.random.summary.draws} draws (${fmtDate(bt.from)} – ${fmtDate(bt.to)}): for every past draw, each strategy guesses using only earlier results, then is scored. These guesses were not published in advance; the live record above is.`;
+  document.getElementById("bt-intro").textContent = t("bt.intro", S.random.summary.draws, fmtDate(bt.from), fmtDate(bt.to));
   const tiers = ["last2", "back3", "front3"];
+  const descs = t("descs");
   const head = el("thead", {},
-    el("tr", {}, el("th", {}, "Strategy"), tiers.map((t) => el("th", {}, `${LABELS[t]} hit rate`)), el("th", {}, "Avg digit matches")));
-  const body = el("tbody", {}, Object.keys(NAMES).map((n) => {
+    el("tr", {}, el("th", {}, t("th.strategy")), tiers.map((k) => el("th", {}, t("bt.hitRate", label(k)))), el("th", {}, t("th.avgDigits"))));
+  const body = el("tbody", {}, KEYS.map((n) => {
     const s = S[n].summary;
     return el("tr", {},
-      el("td", {}, NAMES[n], el("span", { class: "sub" }, S[n].description)),
-      tiers.map((t) => el("td", {},
-        `${pct(s[t].hit_rate)} (${s[t].hits}/${s[t].n})`,
-        el("span", { class: "sub" }, `chance ${pct(s[t].chance_rate)} · p = ${fmtP(s[t].p_value)}`))),
-      el("td", {}, s.digits.mean_matches.toFixed(3), el("span", { class: "sub" }, `chance 0.600 ± ${(1.96 * s.digits.chance_sd_of_mean).toFixed(3)}`)));
+      el("td", {}, name(n), el("span", { class: "sub" }, descs ? descs[n] : S[n].description)),
+      tiers.map((k) => el("td", {},
+        `${pct(s[k].hit_rate)} (${s[k].hits}/${s[k].n})`,
+        el("span", { class: "sub" }, t("bt.chanceP", pct(s[k].chance_rate), fmtP(s[k].p_value))))),
+      el("td", {}, s.digits.mean_matches.toFixed(3), el("span", { class: "sub" }, t("bt.digitsChance", (1.96 * s.digits.chance_sd_of_mean).toFixed(3)))));
   }));
   document.getElementById("bt-table").replaceChildren(head, body);
-  const smallest = Math.min(...Object.values(S).flatMap((x) => tiers.map((t) => x.summary[t].p_value ?? 1)));
+  const smallest = Math.min(...Object.values(S).flatMap((x) => tiers.map((k) => x.summary[k].p_value ?? 1)));
   document.getElementById("bt-note").textContent =
-    `p is the chance that random guessing lands at least this far from the expected rate. ${bt.tests} tests are run here, so a smallest p of ${fmtP(smallest)} is ${smallest < 0.05 / bt.tests ? "below" : "well within"} what luck alone produces (Bonferroni threshold ${(0.05 / bt.tests).toFixed(4)}). No 1st prize was ever guessed.`;
-
-  const wrap = document.getElementById("bt-charts");
-  wrap.replaceChildren(...Object.keys(NAMES).map((n) => chart(NAMES[n], S[n].cumulative.last2)));
+    t("bt.note", bt.tests, fmtP(smallest), smallest < 0.05 / bt.tests, (0.05 / bt.tests).toFixed(4));
+  document.getElementById("bt-charts").replaceChildren(...KEYS.map((n) => chart(name(n), S[n].cumulative.last2)));
 }
 
 // Small-multiple line chart: observed cumulative hits vs expected, with a 95% chance band.
@@ -139,7 +597,7 @@ function chart(title, series) {
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     return n;
   };
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${title}: cumulative last-2 hits versus chance` });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": t("chart.aria", title) });
   const grid = s("g", { class: "grid" }), axis = s("g", { class: "axis" });
   const step = ymax > 8 ? Math.ceil(ymax / 4 / 5) * 5 : 2;
   for (let v = 0; v <= ymax; v += step) {
@@ -174,7 +632,7 @@ function chart(title, series) {
     const d = series[i];
     cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
     const row = (cls, value, label) => el("div", { class: "row" }, el("span", { class: `key ${cls}`, style: `border-color: var(${cls === "dash" ? "--chance" : "--series-1"})` }), el("strong", {}, value), label);
-    tip.replaceChildren(el("div", {}, fmtDate(d.date)), row("", d.hits, "hits"), row("dash", d.expected.toFixed(1), `expected (95%: ${d.lo.toFixed(1)}–${d.hi.toFixed(1)})`));
+    tip.replaceChildren(el("div", {}, fmtDate(d.date)), row("", d.hits, t("tip.hits")), row("dash", d.expected.toFixed(1), t("tip.expected", d.lo.toFixed(1), d.hi.toFixed(1))));
     tip.hidden = false;
     tip.style.left = Math.min(window.innerWidth - 240, ev.clientX + 14) + "px";
     tip.style.top = ev.clientY + 14 + "px";
@@ -185,87 +643,81 @@ function chart(title, series) {
   const inside = last.hits >= last.lo && last.hits <= last.hi;
   return el("figure", { class: "chart" },
     el("h4", {}, title),
-    el("p", { class: "verdict" }, `${last.hits} hits vs ${last.expected.toFixed(1)} expected: ${inside ? "inside" : "outside"} the 95% chance band`),
+    el("p", { class: "verdict" }, t("chart.verdict", last.hits, last.expected.toFixed(1), inside)),
     svg);
 }
 
-function renderResults(meta) {
-  const head = el("thead", {}, el("tr", {}, el("th", {}, "Draw"), ["first", "front3", "back3", "last2"].map((k) => el("th", {}, LABELS[k]))));
+function renderResults({ meta }) {
+  const head = el("thead", {}, el("tr", {}, el("th", {}, t("th.draw")), ["first", "front3", "back3", "last2"].map((k) => el("th", {}, label(k)))));
   const body = el("tbody", {}, meta.recent_draws.map((d) =>
     el("tr", {}, el("td", {}, fmtDate(d.date)), el("td", { class: "mono" }, d.first), el("td", { class: "mono" }, d.front3.join(" ") || "–"),
       el("td", { class: "mono" }, d.back3.join(" ")), el("td", { class: "mono" }, d.last2))));
   document.getElementById("res-table").replaceChildren(head, body);
-  document.getElementById("res-source").textContent =
-    `${meta.draws} draws stored since ${fmtDate(meta.first_draw)}. Source: Government Lottery Office results API${meta.sources.archive ? `, plus ${meta.sources.archive} draws from the community archive vicha-w/thai-lotto-archive where GLO had no record` : ""}.`;
-  document.getElementById("built").textContent = `data updated ${bkk.format(new Date(meta.built_at))}`;
+  document.getElementById("res-source").textContent = t("res.source", meta.draws, fmtDate(meta.first_draw), meta.sources.archive);
 }
 
-function nextDrawEstimate(lastIso) {
-  const [y, m, d] = lastIso.split("-").map(Number);
-  if (d < 16) return `${y}-${String(m).padStart(2, "0")}-16`;
-  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
-}
-
-function setupNumerology(guesses, meta, tested) {
-  const g = guesses.at(-1);
-  const drawIso = g && !g.evaluation ? g.target_draw_estimate : nextDrawEstimate(meta.latest_draw.date);
-  const form = document.getElementById("num-form");
-  const card = document.getElementById("num-card");
-  form.addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    const birth = form.birth.value;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(birth)) return;
-    const n = numbers(birth, drawIso);
-    const z = zodiac(birth);
-    const day = Number(birth.slice(8, 10));
-    const why = {
-      life: `Life Path: the digits of your birth date reduce to ${n.lifePath}.`,
-      weekday: `You were born on a ${WEEKDAYS[n.weekday - 1]}, Thai weekday number ${n.weekday}.`,
-      day: `Your birth day (${day}) reduces to ${n.birthDay}.`,
-      draw: `The draw date (${fmtDate(drawIso)}) reduces to ${n.drawNumber}.`,
-      "life+draw": `Life Path ${n.lifePath} + draw number ${n.drawNumber}, last digit.`,
-      "weekday×day": `Weekday ${n.weekday} × birth day ${n.birthDay}, last digit.`,
-      "life×draw+weekday": `Life Path × draw number + weekday, last digit.`,
-      sequence: "Filled in by the rule's number sequence, to get five different digits.",
-    };
-    const t = tested?.last2;
-    card.replaceChildren(
-      el("p", { class: "round" }, `Draw of ${fmtDate(drawIso)}`),
-      el("div", { class: "box" },
-        el("div", { class: "lbl" }, "Your five digits"),
-        el("div", { class: "big" }, n.core.map((c) => c.d).join("")),
-        el("div", { class: "lbl" }, "6 digits"),
-        el("div", { class: "six" }, n.six),
-        el("div", { class: "lbl" }, "3-digit numbers"),
-        el("div", { class: "row" }, n.three.map((x) => el("span", {}, x))),
-        el("div", { class: "lbl" }, "2-digit numbers"),
-        el("div", { class: "row" }, n.two.map((x) => el("span", {}, x)))),
-      el("p", { class: "reading" },
-        `${z.sign} · ${z.element} sign, born on a ${WEEKDAYS[n.weekday - 1]}, Life Path ${n.lifePath}. ` +
-        `Your five digits come from your birth date and the draw date; the 3- and 2-digit numbers pair them up in order.`),
-      el("h3", {}, "Why these numbers"),
-      el("div", { class: "why" }, n.core.flatMap((c) => [el("span", { class: "chip" }, c.d), el("p", {}, why[c.why])])),
-      el("div", { class: "odds" },
-        el("strong", {}, "Same odds as any other numbers. "),
-        "Your five 2-digit numbers have a 5 in 100 chance of matching the 2-digit prize, the same as any five different numbers. ",
-        t ? `Tested: if everyone born on each day of 1990 had used their numbers in all ${t.draws} draws since ${fmtDate(tested.from).slice(-4)}, ` +
-            `they'd have hit the 2-digit prize ${pct(t.hit_rate)} of the time, against ${pct(t.chance_rate)} by chance (p = ${fmtP(t.p_value)}).` : ""));
-    card.hidden = false;
-    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+// Language menu: a button that opens a styled listbox (no native <select>).
+function bindLangMenu() {
+  const menu = document.getElementById("lang-menu");
+  const btn = document.getElementById("lang-trigger");
+  const list = document.getElementById("lang-list");
+  const opts = [...list.querySelectorAll("[role=option]")];
+  let active = 0;
+  const highlight = (i) => {
+    active = (i + opts.length) % opts.length;
+    opts.forEach((o, k) => o.classList.toggle("active", k === active));
+  };
+  const open = () => {
+    list.hidden = false; btn.setAttribute("aria-expanded", "true");
+    highlight(Math.max(0, opts.findIndex((o) => o.dataset.lang === lang)));
+    list.focus();
+  };
+  const close = (focusBtn = true) => {
+    list.hidden = true; btn.setAttribute("aria-expanded", "false");
+    if (focusBtn) btn.focus();
+  };
+  const choose = (o) => {
+    if (o.dataset.lang !== lang) { setLang(o.dataset.lang); render(); }
+    close();
+  };
+  btn.addEventListener("click", () => (list.hidden ? open() : close()));
+  btn.addEventListener("keydown", (e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(); } });
+  opts.forEach((o, i) => {
+    o.addEventListener("click", () => choose(o));
+    o.addEventListener("pointermove", () => highlight(i));
   });
+  list.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); highlight(active + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); highlight(active - 1); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(opts[active]); }
+    else if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "Tab") close(false);
+  });
+  document.addEventListener("pointerdown", (e) => { if (!list.hidden && !menu.contains(e.target)) close(false); });
+}
+
+const NEEDS = { index: ["guesses", "lucky", "meta"], track: ["guesses", "backtest", "meta"], how: ["meta"] };
+const RENDER = { index: [renderShowcase, () => refreshCheck()], track: [renderLive, renderBacktest, renderResults], how: [] };
+let data = null;
+
+function render() {
+  applyStatic();
+  if (!data) return;
+  for (const f of RENDER[PAGE]) f(data);
+  document.getElementById("built").textContent = t("footer.built", fmtTime(data.meta.built_at));
 }
 
 async function main() {
+  applyStatic();
+  if (PAGE === "index") { bindTickets(); bindEnvelope(); bindHistory(); bindCheck(); }
+  bindLangMenu();
   try {
-    const [guesses, backtest, meta] = await Promise.all([load("guesses"), load("backtest"), load("meta")]);
-    const tested = await load("numerology").catch(() => null);
-    setupNumerology(guesses, meta, tested);
-    renderNext(guesses, meta);
-    renderLive(guesses, meta);
-    renderBacktest(backtest);
-    renderResults(meta);
+    const names = NEEDS[PAGE];
+    const values = await Promise.all(names.map(load));
+    data = Object.fromEntries(names.map((n, i) => [n, values[i]]));
+    render();
   } catch (e) {
-    document.getElementById("next-body").replaceChildren(el("p", { class: "muted" }, `Could not load data (${e.message}).`));
+    document.getElementById("built").textContent = t("err.load", e.message);
   }
 }
 main();

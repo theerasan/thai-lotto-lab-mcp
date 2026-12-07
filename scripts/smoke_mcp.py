@@ -24,6 +24,7 @@ CALLS = [
     ("evaluate_guesses", {"mode": "backtest", "strategy": "hot", "since": "2024-01-01"}),
     ("evaluate_guesses", {"mode": "published"}),
     ("get_published_guess", {}),
+    ("lucky_numbers", {}),
 ]
 
 

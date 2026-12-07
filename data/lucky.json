@@ -1,0 +1,93 @@
+[
+ {
+  "based_on_draw": "2026-12-01",
+  "window_draws": 60,
+  "window_from": "2024-06-16",
+  "digits": [
+   {
+    "digit": "7",
+    "count": 44
+   },
+   {
+    "digit": "6",
+    "count": 44
+   },
+   {
+    "digit": "4",
+    "count": 37
+   },
+   {
+    "digit": "2",
+    "count": 36
+   },
+   {
+    "digit": "8",
+    "count": 36
+   }
+  ],
+  "digits_expected_count": 36.0,
+  "three": [
+   {
+    "number": "602",
+    "count": 3,
+    "last_seen": "2026-05-16"
+   },
+   {
+    "number": "408",
+    "count": 3,
+    "last_seen": "2026-02-01"
+   },
+   {
+    "number": "938",
+    "count": 2,
+    "last_seen": "2026-11-16"
+   },
+   {
+    "number": "171",
+    "count": 2,
+    "last_seen": "2026-10-16"
+   },
+   {
+    "number": "041",
+    "count": 2,
+    "last_seen": "2026-09-16"
+   }
+  ],
+  "three_expected_count": 0.24,
+  "two": [
+   {
+    "number": "06",
+    "count": 4,
+    "last_seen": "2026-11-16"
+   },
+   {
+    "number": "48",
+    "count": 3,
+    "last_seen": "2026-10-16"
+   },
+   {
+    "number": "85",
+    "count": 2,
+    "last_seen": "2026-11-01"
+   },
+   {
+    "number": "64",
+    "count": 2,
+    "last_seen": "2026-09-16"
+   },
+   {
+    "number": "77",
+    "count": 2,
+    "last_seen": "2026-04-16"
+   }
+  ],
+  "two_expected_count": 0.6,
+  "odds": {
+   "two": "5 in 100 that one of these 5 matches the 2-digit prize",
+   "three": "about 10 in 1,000 per 3-digit prize group",
+   "note": "Same odds as any other numbers. Draws are independent and random."
+  },
+  "target_draw_estimate": "2026-12-16",
+  "published_at": "2026-12-07T16:57:05+00:00"
+ }
+]
