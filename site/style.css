@@ -105,3 +105,32 @@ table.data td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace
 
 .steps li { margin-bottom: 8px; max-width: 760px; }
 footer { padding: 40px 20px 60px; }
+
+/* Numerology card (for fun, tested against chance) */
+.pill { display: inline-block; vertical-align: middle; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 999px; border: 1px solid var(--notice-border); color: var(--text-secondary); }
+.num-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
+.num-form label { font-size: 14px; color: var(--text-secondary); }
+.num-form input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+.num-form button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 0; background: var(--series-1); color: #fff; cursor: pointer; }
+.num-card {
+  --gold: #f5c55b;
+  background: radial-gradient(120% 80% at 50% 0%, #2b2766 0%, #17152e 55%, #121212 100%);
+  color: #f1f0f7; border-radius: 16px; padding: 24px 22px; max-width: 560px;
+}
+.num-card .round { font-size: 13px; color: #a9a6c4; margin: 0 0 14px; }
+.num-card .box { background: rgba(20,20,24,.75); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 18px 12px; text-align: center; }
+.num-card .lbl { font-size: 13px; color: #a9a6c4; letter-spacing: .02em; margin: 14px 0 4px; }
+.num-card .lbl:first-child { margin-top: 0; }
+.num-card .big { font: 700 52px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .35em; color: var(--gold); margin-left: .35em; }
+.num-card .row { font: 600 24px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
+.num-card .six { font: 600 20px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .18em; }
+.num-card .reading { font-size: 16px; line-height: 1.6; margin: 18px 2px 6px; }
+.num-card h3 { color: #f1f0f7; margin: 18px 0 10px; font-size: 17px; }
+.num-card .why { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: start; }
+.num-card .chip { font: 700 18px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--gold); border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.04); border-radius: 999px; padding: 4px 14px; text-align: center; }
+.num-card .why p { margin: 3px 0 0; color: #c9c7dc; font-size: 14px; }
+.num-card .odds { margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: rgba(245,197,91,.08); border: 1px solid rgba(245,197,91,.35); font-size: 14px; color: #e9e6f5; }
+.num-card .odds strong { color: var(--gold); }
+@media (max-width: 480px) { .num-card .big { font-size: 40px; letter-spacing: .25em; } }

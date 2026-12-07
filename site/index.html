@@ -24,6 +24,17 @@
       <div id="next-body" class="card"><p class="muted">Loading…</p></div>
     </section>
 
+    <section id="numerology" aria-labelledby="num-h">
+      <h2 id="num-h">Your numerology numbers <span class="pill">for fun</span></h2>
+      <p class="muted">Horoscope-style numbers made from your birth date and the draw date. They're tested against chance like every other strategy on this page. Your birth date stays in your browser.</p>
+      <form id="num-form" class="num-form">
+        <label for="birth">Birth date</label>
+        <input id="birth" name="birth" type="date" min="1900-01-01" max="2026-12-31" required>
+        <button type="submit">Show my numbers</button>
+      </form>
+      <div id="num-card" class="num-card" hidden></div>
+    </section>
+
     <section id="live" aria-labelledby="live-h">
       <h2 id="live-h">Published guesses vs. results</h2>
       <p class="muted">Guesses committed to the public repository before each draw, then scored. Only guesses published before 14:00 Bangkok time on draw day count.</p>

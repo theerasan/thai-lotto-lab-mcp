@@ -6,6 +6,11 @@ on:
     # on other days the run finds nothing new and only redeploys.
     - cron: "30 9,12 * * *"
   workflow_dispatch:
+  # Redeploy when the site or code changes. The bot's own data commits use GITHUB_TOKEN,
+  # which does not trigger workflows, so this cannot loop.
+  push:
+    branches: [main]
+    paths: ["site/**", "lotto_lab/**"]
 
 permissions:
   contents: write

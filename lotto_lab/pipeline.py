@@ -23,7 +23,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from . import analysis, sources, strategies
+from . import analysis, numerology, sources, strategies
 from .evaluate import cumulative, score, summarize
 from .explain import explain
 from .models import Draw
@@ -173,9 +173,9 @@ def build_site(data_dir: Path = DEFAULT_DATA_DIR, site_data: Path = SITE_DATA) -
     guesses = GuessStore(data_dir).all()
     site_data.mkdir(parents=True, exist_ok=True)
     write_json(site_data / "guesses.json", guesses)
-    bt_path = Path(data_dir) / "backtest.json"
-    if bt_path.exists():
-        shutil.copyfile(bt_path, site_data / "backtest.json")
+    for name in ("backtest.json", "numerology.json"):
+        if (Path(data_dir) / name).exists():
+            shutil.copyfile(Path(data_dir) / name, site_data / name)
     write_json(
         site_data / "meta.json",
         {
@@ -217,6 +217,7 @@ def run(data_dir: Path = DEFAULT_DATA_DIR, with_explanation: bool = True) -> Non
     evaluate_open(draws, gs)
     publish_next(draws, gs, with_explanation)
     write_json(Path(data_dir) / "backtest.json", backtest(draws))
+    write_json(Path(data_dir) / "numerology.json", numerology.panel_backtest(draws))
     build_site(data_dir)
 
 
@@ -231,7 +232,9 @@ def main(argv: list[str] | None = None) -> None:
     elif a.command == "backfill":
         backfill()
     elif a.command == "backtest":
-        write_json(DEFAULT_DATA_DIR / "backtest.json", backtest(DrawStore().all()))
+        draws = DrawStore().all()
+        write_json(DEFAULT_DATA_DIR / "backtest.json", backtest(draws))
+        write_json(DEFAULT_DATA_DIR / "numerology.json", numerology.panel_backtest(draws))
     elif a.command == "publish":
         publish_next(DrawStore().all(), GuessStore(), with_explanation=not a.no_explain)
     else:

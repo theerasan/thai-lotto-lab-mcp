@@ -1,0 +1,38 @@
+{
+ "panel": "365 birthdays (every day of 1990)",
+ "draws": 452,
+ "from": "2007-12-30",
+ "to": "2026-12-01",
+ "last2": {
+  "draws": 452,
+  "hit_rate": 0.05015,
+  "chance_rate": 0.05,
+  "draws_with_any_hit": 408,
+  "z": 0.09,
+  "p_value": 0.9317
+ },
+ "back3": {
+  "draws": 452,
+  "hit_rate": 0.01524,
+  "chance_rate": 0.014,
+  "draws_with_any_hit": 371,
+  "z": 1.71,
+  "p_value": 0.0868
+ },
+ "front3": {
+  "draws": 268,
+  "hit_rate": 0.01011,
+  "chance_rate": 0.00998,
+  "draws_with_any_hit": 201,
+  "z": 0.2,
+  "p_value": 0.843
+ },
+ "first": {
+  "draws": 452,
+  "hit_rate": 0.0,
+  "chance_rate": 0.0,
+  "draws_with_any_hit": 0,
+  "z": null,
+  "p_value": null
+ }
+}

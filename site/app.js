@@ -1,4 +1,5 @@
 // Thai Lotto Lab front end. Reads the static JSON the scheduled job writes; never calls any API.
+import { numbers, zodiac, WEEKDAYS } from "./numerology.js";
 const REPO = document.getElementById("repo-link").href.replace(/\/$/, "");
 const NAMES = { random: "Random", hot: "Hot", cold: "Cold", overdue: "Overdue", weighted: "Weighted" };
 const ODDS = { last2: "1 in 100", back3: "≈ 2 in 1,000", front3: "≈ 2 in 1,000", first: "1 in 1,000,000" };
@@ -199,9 +200,66 @@ function renderResults(meta) {
   document.getElementById("built").textContent = `data updated ${bkk.format(new Date(meta.built_at))}`;
 }
 
+function nextDrawEstimate(lastIso) {
+  const [y, m, d] = lastIso.split("-").map(Number);
+  if (d < 16) return `${y}-${String(m).padStart(2, "0")}-16`;
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+}
+
+function setupNumerology(guesses, meta, tested) {
+  const g = guesses.at(-1);
+  const drawIso = g && !g.evaluation ? g.target_draw_estimate : nextDrawEstimate(meta.latest_draw.date);
+  const form = document.getElementById("num-form");
+  const card = document.getElementById("num-card");
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const birth = form.birth.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birth)) return;
+    const n = numbers(birth, drawIso);
+    const z = zodiac(birth);
+    const day = Number(birth.slice(8, 10));
+    const why = {
+      life: `Life Path: the digits of your birth date reduce to ${n.lifePath}.`,
+      weekday: `You were born on a ${WEEKDAYS[n.weekday - 1]}, Thai weekday number ${n.weekday}.`,
+      day: `Your birth day (${day}) reduces to ${n.birthDay}.`,
+      draw: `The draw date (${fmtDate(drawIso)}) reduces to ${n.drawNumber}.`,
+      "life+draw": `Life Path ${n.lifePath} + draw number ${n.drawNumber}, last digit.`,
+      "weekday×day": `Weekday ${n.weekday} × birth day ${n.birthDay}, last digit.`,
+      "life×draw+weekday": `Life Path × draw number + weekday, last digit.`,
+      sequence: "Filled in by the rule's number sequence, to get five different digits.",
+    };
+    const t = tested?.last2;
+    card.replaceChildren(
+      el("p", { class: "round" }, `Draw of ${fmtDate(drawIso)}`),
+      el("div", { class: "box" },
+        el("div", { class: "lbl" }, "Your five digits"),
+        el("div", { class: "big" }, n.core.map((c) => c.d).join("")),
+        el("div", { class: "lbl" }, "6 digits"),
+        el("div", { class: "six" }, n.six),
+        el("div", { class: "lbl" }, "3-digit numbers"),
+        el("div", { class: "row" }, n.three.map((x) => el("span", {}, x))),
+        el("div", { class: "lbl" }, "2-digit numbers"),
+        el("div", { class: "row" }, n.two.map((x) => el("span", {}, x)))),
+      el("p", { class: "reading" },
+        `${z.sign} · ${z.element} sign, born on a ${WEEKDAYS[n.weekday - 1]}, Life Path ${n.lifePath}. ` +
+        `Your five digits come from your birth date and the draw date; the 3- and 2-digit numbers pair them up in order.`),
+      el("h3", {}, "Why these numbers"),
+      el("div", { class: "why" }, n.core.flatMap((c) => [el("span", { class: "chip" }, c.d), el("p", {}, why[c.why])])),
+      el("div", { class: "odds" },
+        el("strong", {}, "Same odds as any other numbers. "),
+        "Your five 2-digit numbers have a 5 in 100 chance of matching the 2-digit prize, the same as any five different numbers. ",
+        t ? `Tested: if everyone born on each day of 1990 had used their numbers in all ${t.draws} draws since ${fmtDate(tested.from).slice(-4)}, ` +
+            `they'd have hit the 2-digit prize ${pct(t.hit_rate)} of the time, against ${pct(t.chance_rate)} by chance (p = ${fmtP(t.p_value)}).` : ""));
+    card.hidden = false;
+    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+}
+
 async function main() {
   try {
     const [guesses, backtest, meta] = await Promise.all([load("guesses"), load("backtest"), load("meta")]);
+    const tested = await load("numerology").catch(() => null);
+    setupNumerology(guesses, meta, tested);
     renderNext(guesses, meta);
     renderLive(guesses, meta);
     renderBacktest(backtest);

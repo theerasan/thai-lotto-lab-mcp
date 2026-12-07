@@ -15,6 +15,7 @@ An MCP server and a small public website built around the Thai Government Lotter
 | Job | fetch result → score open guess → publish next guess once → rebuild site data | `lotto_lab/pipeline.py`, `.github/workflows/update.yml` |
 | Claude | optional one-time, plain-language explanation of each guess | `lotto_lab/explain.py` |
 | Website | next guess with timestamp + SHA-256, live record, full-history backtest, charts | `site/` (static, GitHub Pages) |
+| Numerology card | for-fun personal numbers from a birth date, tested against chance like everything else | `lotto_lab/numerology.py`, `site/numerology.js` |
 
 ## How to connect
 
@@ -113,6 +114,12 @@ Each command lists the 7 tools and calls each one. Every line should start with 
 ### How the hosted server works
 
 It reads `data/*.json` from this repo's `main` branch and refreshes it every 15 minutes, so each new result and guess the scheduled job commits shows up without a redeploy. It runs stateless with JSON responses, scales to zero, and is capped at 3 instances. To deploy your own: `gcloud run deploy --source . --allow-unauthenticated`. The `Dockerfile` points `LOTTO_DATA_URL` at the repo, and the server switches to streamable HTTP when `PORT` is set. Locally: `python -m lotto_lab.server --http`.
+
+## Numerology card (for fun, tested)
+
+The site has a horoscope-style card: enter a birth date and get five digits, a 6-digit number, five 3-digit and five 2-digit numbers for the next draw, with a "Why these numbers" list (Life Path, Thai birth-weekday number, birth day, draw date) and the zodiac sign. It runs entirely in the browser; the birth date is never sent anywhere and nothing calls an API.
+
+It is labelled *for fun* and shows its odds on the card: five different 2-digit numbers cover 5 of 100, so they match the 2-digit prize 5% of the time, like any five numbers. The same rule runs in Python (`lotto_lab/numerology.py`) for a panel backtest. If everyone born on each day of 1990 had used their numbers in all 452 draws since 2007, the 2-digit hit rate would be **5.02% against 5.00% by chance (p = 0.93)**. Each draw counts as one observation, because people's numbers share the draw date. `tests/test_numerology.py` pins test vectors that the JavaScript copy reproduces exactly.
 
 ## Architecture
 
