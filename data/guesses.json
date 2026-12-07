@@ -1,0 +1,96 @@
+[
+ {
+  "based_on_draw": "2026-12-01",
+  "target_draw_estimate": "2026-12-16",
+  "published_at": "2026-12-07T14:40:43+00:00",
+  "headline_strategy": "hot",
+  "strategies": {
+   "random": {
+    "first": "791273",
+    "front3": "442",
+    "back3": "354",
+    "last2": "32",
+    "notes": {}
+   },
+   "hot": {
+    "first": "807604",
+    "front3": "413",
+    "back3": "094",
+    "last2": "06",
+    "notes": {
+     "window_draws": 60,
+     "first_digit_counts": [
+      9,
+      9,
+      12,
+      11,
+      9,
+      9
+     ],
+     "last2_count_in_window": 4,
+     "back3_count_in_window": 2,
+     "front3_count_in_window": 2
+    }
+   },
+   "cold": {
+    "first": "925130",
+    "front3": "394",
+    "back3": "450",
+    "last2": "35",
+    "notes": {
+     "window_draws": 60,
+     "first_digit_counts": [
+      3,
+      2,
+      4,
+      2,
+      1,
+      3
+     ],
+     "last2_count_in_window": 0,
+     "back3_count_in_window": 0,
+     "front3_count_in_window": 0
+    }
+   },
+   "overdue": {
+    "first": "868938",
+    "front3": "879",
+    "back3": "706",
+    "last2": "13",
+    "notes": {
+     "last2_draws_since": null,
+     "back3_draws_since": null,
+     "front3_draws_since": null
+    }
+   },
+   "weighted": {
+    "first": "195566",
+    "front3": "126",
+    "back3": "163",
+    "last2": "88",
+    "notes": {
+     "window_draws": 60,
+     "first_digit_counts": [
+      5,
+      5,
+      4,
+      5,
+      9,
+      8
+     ],
+     "last2_count_in_window": 0,
+     "back3_count_in_window": 0,
+     "front3_count_in_window": 0
+    }
+   }
+  },
+  "sha256": "060525b6e05ece87292cd2ec4edc969f4a0ce56670a54bbef2fa41fb0af33a8d",
+  "explanation": {
+   "text": "For the draw expected on 16 December 2026, using results through 1 December, five strategies made picks. Random simply drew numbers uniformly. Hot chose recently frequent numbers: the last two digits 06 appeared 4 times in the past 60 draws, against an average of 0.6. Cold chose numbers absent from those 60 draws, such as 35. Overdue picked 13, which never appears in the available history. Weighted sampled at random with weights tilted by recent digit frequencies, producing 88. Tests on first-prize digits found no meaningful bias (every p-value above 0.05), and 06's four appearances are the kind of fluke expected somewhere among 100 numbers. These are not tips, and every number shown has exactly the same odds as any other, 1 in 100 for the last two digits.",
+   "model": "claude-opus-5-5",
+   "generated_at": "2026-12-07T14:40:52+00:00"
+  },
+  "result_draw": null,
+  "evaluation": null
+ }
+]
