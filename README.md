@@ -72,7 +72,20 @@ python3 -m http.server -d site 8000                  # open http://localhost:800
 
 All tools are annotated read-only. Every result carries the chance baseline and a disclaimer, and the server's `instructions` tell the model to state the baseline and never call a number lucky or due.
 
-### Use with Claude Code
+### Hosted server (no install)
+
+A public, read-only instance runs on Google Cloud Run:
+
+```
+https://thai-lotto-lab-mcp-993354460027.asia-southeast1.run.app/mcp
+```
+
+* **claude.ai / Claude desktop app:** Settings → Connectors → Add custom connector → paste the URL above.
+* **Claude Code:** `claude mcp add --transport http thai-lotto-lab https://thai-lotto-lab-mcp-993354460027.asia-southeast1.run.app/mcp`
+
+The hosted server reads `data/*.json` from this repo's `main` branch and refreshes it every 15 minutes, so each new result and guess the scheduled job commits shows up without a redeploy. It runs stateless with JSON responses, scales to zero, and is capped at 3 instances. To deploy your own: `gcloud run deploy --source . --allow-unauthenticated`. The `Dockerfile` points `LOTTO_DATA_URL` at the repo, and the server switches to streamable HTTP when `PORT` is set. Locally: `python -m lotto_lab.server --http`.
+
+### Use with Claude Code (local)
 
 The repo ships a project-scoped `.mcp.json`. Open Claude Code in this folder, approve the `thai-lotto-lab` server, and ask away. Or register it yourself:
 
@@ -80,7 +93,7 @@ The repo ships a project-scoped `.mcp.json`. Open Claude Code in this folder, ap
 claude mcp add thai-lotto-lab -- "$PWD/.venv/bin/python" -m lotto_lab.server
 ```
 
-### Use with Claude Desktop
+### Use with Claude Desktop (local)
 
 Add to `claude_desktop_config.json` (Settings → Developer → Edit Config), then restart Claude Desktop:
 
