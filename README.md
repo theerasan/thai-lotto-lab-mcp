@@ -16,6 +16,104 @@ An MCP server and a small public website built around the Thai Government Lotter
 | Claude | optional one-time, plain-language explanation of each guess | `lotto_lab/explain.py` |
 | Website | next guess with timestamp + SHA-256, live record, full-history backtest, charts | `site/` (static, GitHub Pages) |
 
+## How to connect
+
+The quickest way to try it is the hosted server. There's nothing to install and no sign-in:
+
+```
+https://thai-lotto-lab-mcp-993354460027.asia-southeast1.run.app/mcp
+```
+
+It's public and read-only. Opening it in a browser shows nothing useful, because it only answers MCP clients.
+
+### Option A: claude.ai or the Claude desktop app (hosted)
+
+1. Open **Settings → Connectors**.
+2. Click **Add custom connector**.
+3. Name it `Thai Lotto Lab`, paste the URL above, and click **Add**. Leave the authentication fields empty.
+4. In a new chat, open the tools menu (the **+** / connectors button) and make sure **Thai Lotto Lab** is switched on.
+5. Ask something, e.g. *"Using Thai Lotto Lab, is 06 really a hot number? Compare it with chance."*
+
+If you don't see **Add custom connector**, your plan or your workspace admin may not allow custom connectors.
+
+### Option B: Claude Code (hosted)
+
+```bash
+claude mcp add --transport http thai-lotto-lab https://thai-lotto-lab-mcp-993354460027.asia-southeast1.run.app/mcp
+```
+
+Add `--scope user` to make it available in every project. Check it with `claude mcp list`, or type `/mcp` inside Claude Code.
+
+### Option C: any other MCP client (hosted)
+
+Point a client that supports **streamable HTTP** at the URL. For a client that only speaks stdio, bridge it with [`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
+
+```json
+{
+  "mcpServers": {
+    "thai-lotto-lab": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://thai-lotto-lab-mcp-993354460027.asia-southeast1.run.app/mcp"]
+    }
+  }
+}
+```
+
+### Option D: run it locally
+
+Useful for development, or to work offline from your own copy of `data/`. First do the [Quick start](#quick-start), then:
+
+**Claude Code:** the repo ships a project-scoped `.mcp.json`, so opening Claude Code in this folder offers to enable the `thai-lotto-lab` server. Or register it yourself:
+
+```bash
+claude mcp add thai-lotto-lab -- "$PWD/.venv/bin/python" -m lotto_lab.server
+```
+
+**Claude Desktop (local config):** Settings → Developer → Edit Config, add the block below, then quit and reopen the app:
+
+```json
+{
+  "mcpServers": {
+    "thai-lotto-lab": {
+      "command": "/absolute/path/to/thai-lotto-lab-mcp/.venv/bin/python",
+      "args": ["-m", "lotto_lab.server"],
+      "cwd": "/absolute/path/to/thai-lotto-lab-mcp"
+    }
+  }
+}
+```
+
+A local server reads `data/` on disk, so run `git pull` now and then to get new draws and guesses. The hosted server refreshes on its own.
+
+### Check that it works
+
+```bash
+.venv/bin/python scripts/smoke_mcp.py                # local server over stdio
+.venv/bin/python scripts/smoke_mcp.py https://thai-lotto-lab-mcp-993354460027.asia-southeast1.run.app/mcp   # hosted server over HTTP
+```
+
+Each command lists the 7 tools and calls each one. Every line should start with `[ok]`.
+
+### Things to ask
+
+* "Show me the last 5 Thai lottery results."
+* "Is 06 really a hot number? Compare it with chance."
+* "Which 2-digit numbers are most overdue, and does being overdue mean anything?"
+* "Make a guess for the next draw with the cold strategy."
+* "How would the hot strategy have done since 2020, compared with random?"
+* "What guess was published for the next draw, and how did the last one do?"
+
+### Troubleshooting
+
+* **The connector shows no tools or errors when added:** check that the URL ends in `/mcp`. The first call after a quiet period can take a few seconds while Cloud Run starts an instance.
+* **Claude answers without using the tools:** switch the connector on in that chat's tools menu, or name it: *"Using Thai Lotto Lab, …"*.
+* **Local server doesn't appear in Claude Desktop:** the `command` must be an absolute path to the venv's Python. Quit the app fully and reopen it after editing the config.
+* **`claude: command not found`:** install Claude Code first (`curl -fsSL https://claude.ai/install.sh | bash`), then open a new terminal.
+
+### How the hosted server works
+
+It reads `data/*.json` from this repo's `main` branch and refreshes it every 15 minutes, so each new result and guess the scheduled job commits shows up without a redeploy. It runs stateless with JSON responses, scales to zero, and is capped at 3 instances. To deploy your own: `gcloud run deploy --source . --allow-unauthenticated`. The `Dockerfile` points `LOTTO_DATA_URL` at the repo, and the server switches to streamable HTTP when `PORT` is set. Locally: `python -m lotto_lab.server --http`.
+
 ## Architecture
 
 ```
@@ -71,43 +169,6 @@ python3 -m http.server -d site 8000                  # open http://localhost:800
 | `get_published_guess(based_on_draw)` | The stored guess, its hash, and its score once the draw happened |
 
 All tools are annotated read-only. Every result carries the chance baseline and a disclaimer, and the server's `instructions` tell the model to state the baseline and never call a number lucky or due.
-
-### Hosted server (no install)
-
-A public, read-only instance runs on Google Cloud Run:
-
-```
-https://thai-lotto-lab-mcp-993354460027.asia-southeast1.run.app/mcp
-```
-
-* **claude.ai / Claude desktop app:** Settings → Connectors → Add custom connector → paste the URL above.
-* **Claude Code:** `claude mcp add --transport http thai-lotto-lab https://thai-lotto-lab-mcp-993354460027.asia-southeast1.run.app/mcp`
-
-The hosted server reads `data/*.json` from this repo's `main` branch and refreshes it every 15 minutes, so each new result and guess the scheduled job commits shows up without a redeploy. It runs stateless with JSON responses, scales to zero, and is capped at 3 instances. To deploy your own: `gcloud run deploy --source . --allow-unauthenticated`. The `Dockerfile` points `LOTTO_DATA_URL` at the repo, and the server switches to streamable HTTP when `PORT` is set. Locally: `python -m lotto_lab.server --http`.
-
-### Use with Claude Code (local)
-
-The repo ships a project-scoped `.mcp.json`. Open Claude Code in this folder, approve the `thai-lotto-lab` server, and ask away. Or register it yourself:
-
-```bash
-claude mcp add thai-lotto-lab -- "$PWD/.venv/bin/python" -m lotto_lab.server
-```
-
-### Use with Claude Desktop (local)
-
-Add to `claude_desktop_config.json` (Settings → Developer → Edit Config), then restart Claude Desktop:
-
-```json
-{
-  "mcpServers": {
-    "thai-lotto-lab": {
-      "command": "/absolute/path/to/thai-lotto-lab-mcp/.venv/bin/python",
-      "args": ["-m", "lotto_lab.server"],
-      "cwd": "/absolute/path/to/thai-lotto-lab-mcp"
-    }
-  }
-}
-```
 
 ### Example use case
 
