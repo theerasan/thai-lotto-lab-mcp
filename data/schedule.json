@@ -1,0 +1,7 @@
+{
+  "_note": "Draw-date exceptions announced by GLO (glo.or.th). 'moved': scheduled date -> actual date. 'cancelled': scheduled dates with no draw (the next round's guess carries over). Yearly rules (2 Jan, 17 Jan) are built in; list only one-off changes here.",
+  "moved": {
+    "2026-12-16": "2026-12-17"
+  },
+  "cancelled": []
+}

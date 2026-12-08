@@ -170,10 +170,14 @@ function renderShowcase({ lucky, guesses, meta: siteMeta }) {
   setOrder(front || "digits");
   renderAvgScore(siteMeta?.lucky_score);
   const next = guesses.find((g) => g.based_on_draw === L.based_on_draw);
+  // meta.next_draw is rebuilt each run from data/schedule.json, so it reflects postponements
+  // announced after the guess was published; fall back to the published estimate.
+  const nextDate = next && (siteMeta?.latest_draw?.date === L.based_on_draw && siteMeta?.next_draw
+    || next.target_draw_estimate);
   document.getElementById("hero-date").textContent = next
-    ? t("hero.draw", fmtDate(next.target_draw_estimate)) : t("hero.after", fmtDate(L.based_on_draw));
+    ? t("hero.draw", fmtDate(nextDate)) : t("hero.after", fmtDate(L.based_on_draw));
   const envDate = document.getElementById("env-date");
-  if (envDate) envDate.textContent = fmtDate(next ? next.target_draw_estimate : L.based_on_draw);
+  if (envDate) envDate.textContent = fmtDate(next ? nextDate : L.based_on_draw);
   const digits = L.digits.map((d) => d.digit).join("");
   const three = L.three.map((x) => x.number);
   const two = L.two.map((x) => x.number);

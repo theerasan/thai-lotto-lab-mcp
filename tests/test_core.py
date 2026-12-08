@@ -107,9 +107,25 @@ def test_guess_store_refuses_overwrite(tmp_path):
 
 
 def test_next_draw_estimate():
-    assert pipeline.next_draw_estimate("2026-12-01") == "2026-12-16"
-    assert pipeline.next_draw_estimate("2026-12-16") == "2027-01-01"
-    assert pipeline.next_draw_estimate("2026-05-02") == "2026-05-16"
+    none = {"moved": {}, "cancelled": set()}
+    assert pipeline.next_draw_estimate("2026-11-16", none) == "2026-12-01"
+    assert pipeline.next_draw_estimate("2026-12-01", none) == "2026-12-16"
+    assert pipeline.next_draw_estimate("2026-12-16", none) == "2027-01-02"  # New Year rule
+    assert pipeline.next_draw_estimate("2027-01-02", none) == "2027-01-17"  # Teachers' Day rule
+    assert pipeline.next_draw_estimate("2026-05-02", none) == "2026-05-16"
+
+
+def test_next_draw_estimate_postponed_and_cancelled():
+    s = {"moved": {"2026-12-16": "2026-12-17"}, "cancelled": set()}
+    assert pipeline.next_draw_estimate("2026-12-01", s) == "2026-12-17"
+    assert pipeline.next_draw_estimate("2026-12-17", s) == "2027-01-02"
+    s = {"moved": {}, "cancelled": {"2020-04-01", "2020-04-16"}}  # COVID-style skipped rounds
+    assert pipeline.next_draw_estimate("2020-03-16", s) == "2020-05-01"
+
+
+def test_schedule_file_matches_announced_changes():
+    s = pipeline.load_schedule()
+    assert pipeline.next_draw_estimate("2026-12-01", s) == "2026-12-17"
 
 
 def test_lucky_numbers_are_deterministic_and_counted():

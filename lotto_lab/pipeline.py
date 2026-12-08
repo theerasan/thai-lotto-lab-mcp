@@ -30,7 +30,7 @@ from .lucky import lucky_history, lucky_numbers
 from .evaluate import cumulative, score, summarize
 from .explain import explain
 from .models import Draw
-from .store import DEFAULT_DATA_DIR, DrawStore, GuessStore, write_json, write_json_by_key
+from .store import DEFAULT_DATA_DIR, DrawStore, GuessStore, read_data_file, write_json, write_json_by_key
 
 log = logging.getLogger("lotto_lab")
 
@@ -41,13 +41,49 @@ BACKTEST_MIN_HISTORY = 24
 SITE_DATA = Path(os.environ.get("LOTTO_SITE_DATA", Path(__file__).resolve().parent.parent / "site" / "data"))
 
 
-def next_draw_estimate(last: str) -> str:
-    """Next scheduled draw after `last`: the 1st or 16th (GLO moves a few, e.g. to 2 May or 17 Jan)."""
-    d = date.fromisoformat(last)
+def load_schedule(data_dir: Path = DEFAULT_DATA_DIR) -> dict[str, Any]:
+    """One-off draw-date changes announced by GLO (data/schedule.json)."""
+    s = read_data_file("schedule.json", data_dir, default=None) or {}
+    return {"moved": dict(s.get("moved") or {}), "cancelled": set(s.get("cancelled") or [])}
+
+
+def _nominal_after(d: date) -> date:
+    """Next 1st/16th strictly after `d`."""
     if d.day < 16:
-        return date(d.year, d.month, 16).isoformat()
+        return date(d.year, d.month, 16)
     y, m = (d.year + 1, 1) if d.month == 12 else (d.year, d.month + 1)
-    return date(y, m, 1).isoformat()
+    return date(y, m, 1)
+
+
+def _yearly_rule(nominal: date) -> date:
+    """Standing GLO rules: 1 Jan -> 2 Jan (New Year), 16 Jan -> 17 Jan (Teachers' Day, permanent from 2026)."""
+    if nominal.month == 1 and nominal.day == 1:
+        return nominal.replace(day=2)
+    if nominal.month == 1 and nominal.day == 16 and nominal.year >= 2026:
+        return nominal.replace(day=17)
+    return nominal
+
+
+def next_draw_estimate(last: str, schedule: dict[str, Any] | None = None) -> str:
+    """Next draw after `last`: the 1st or 16th, adjusted by yearly rules and data/schedule.json.
+
+    `schedule["moved"]` maps a scheduled date to its actual date (keyed by the nominal
+    1st/16th or by the rule-adjusted date); `schedule["cancelled"]` lists dates with no draw.
+    """
+    if schedule is None:
+        schedule = load_schedule()
+    moved, cancelled = schedule.get("moved", {}), set(schedule.get("cancelled", ()))
+    last_d = date.fromisoformat(last)
+    nominal = last_d
+    for _ in range(24):  # a year of rounds is plenty; guards against a bad schedule file
+        nominal = _nominal_after(nominal)
+        actual = _yearly_rule(nominal)
+        target = moved.get(nominal.isoformat()) or moved.get(actual.isoformat()) or actual.isoformat()
+        if nominal.isoformat() in cancelled or actual.isoformat() in cancelled or target in cancelled:
+            continue
+        if target > last:  # e.g. last draw was itself a postponed one
+            return target
+    raise RuntimeError(f"no draw found within a year after {last}; check data/schedule.json")
 
 
 def draw_cutoff(iso: str) -> datetime:
@@ -58,6 +94,7 @@ def draw_cutoff(iso: str) -> datetime:
 def fetch_new(draw_store: DrawStore) -> list[Draw]:
     """Fetch the latest official result, plus any scheduled dates missed since the last stored draw."""
     have = {d.date for d in draw_store.all()}
+    moved_to = {date.fromisoformat(v) for v in load_schedule(draw_store.path.parent)["moved"].values()}
     found: list[Draw] = []
     with sources.client() as c:
         latest = sources.fetch_glo_latest(c)
@@ -67,7 +104,7 @@ def fetch_new(draw_store: DrawStore) -> list[Draw]:
             cursor = date.fromisoformat(stored[-1])
             while cursor < date.fromisoformat(latest.date) - timedelta(days=1):
                 cursor += timedelta(days=1)
-                if cursor.isoformat() in have or cursor.day not in (1, 2, 16, 17, 30, 31):
+                if cursor.isoformat() in have or (cursor.day not in (1, 2, 16, 17, 30, 31) and cursor not in moved_to):
                     continue
                 d = sources.fetch_glo(cursor, c)
                 if d:
@@ -236,6 +273,9 @@ def build_site(data_dir: Path = DEFAULT_DATA_DIR, site_data: Path = SITE_DATA) -
             "draws": len(draws),
             "first_draw": draws[0].date if draws else None,
             "latest_draw": draws[-1].to_dict() if draws else None,
+            # Recomputed on every build, so a postponement announced after a guess was
+            # published still shows the right date (the hashed target_draw_estimate is left as published).
+            "next_draw": next_draw_estimate(draws[-1].date, load_schedule(data_dir)) if draws else None,
             "recent_draws": [d.to_dict() for d in draws[-12:]][::-1],
             "sources": dict(Counter(d.source for d in draws)),
             "live": live_summary(guesses),
