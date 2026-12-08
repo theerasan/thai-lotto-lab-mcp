@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- Source for site/img/og.png (1200x630 social preview). Rebuild with: scripts/build_og.sh -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site/style.css">
+<style>
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  .og { width: 1200px; height: 630px; display: grid; grid-template-columns: 450px 1fr; align-items: center; padding: 0 56px 0 84px;
+    background: radial-gradient(70% 90% at 82% 50%, #ece9fb 0%, #ffffff 70%); }
+  .og-text { color: var(--ink); }
+  .og-title { font: 700 92px/0.98 var(--font); letter-spacing: -0.02em; margin: 0; }
+  .og-by { font: 500 34px/1.2 var(--font); color: var(--text-secondary); margin: 22px 0 0; letter-spacing: 0; }
+  .og-by b { font-weight: 700; color: var(--ink); letter-spacing: .06em; }
+  .og-ticket { position: relative; height: 290px; transform: rotate(-4deg); width: 610px;
+    filter: drop-shadow(0 26px 40px rgba(40,30,90,.22)) drop-shadow(0 3px 6px rgba(40,30,90,.12)); }
+  .og-ticket .t-label { font-size: 18px; }
+  .og-ticket .t-big { font-size: 72px; gap: 8px; }
+  .og-ticket .t-note { font-size: 16px; }
+  .og-ticket .stub { width: 104px; }
+  .og-ticket .stub span { font-size: 22px; }
+</style>
+</head>
+<body class="viz-root">
+<div class="og">
+  <div class="og-text">
+    <h1 class="og-title">LUCKY<br>NUMBER</h1>
+    <p class="og-by">by <b>LOTTO LAB</b></p>
+  </div>
+  <div class="og-ticket">
+    <div class="paper">
+      <div class="main">
+        <div class="t-head"><span class="t-label">Lucky number</span></div>
+        <div class="t-body">
+          <div class="t-big"><span class="dg"><b>?</b></span><span class="dg"><b>?</b></span><span class="dg"><b>?</b></span><span class="dg"><b>?</b></span><span class="dg"><b>?</b></span></div>
+          <div class="t-note">Open the envelope for the next round</div>
+        </div>
+      </div>
+      <div class="stub"><span>LOTTO LAB</span><i class="barcode"></i></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
