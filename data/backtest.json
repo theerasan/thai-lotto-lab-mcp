@@ -1,39 +1,39 @@
 {
- "generated_from": "2026-12-01",
+ "generated_from": "2026-12-17",
  "strategies": {
   "random": {
    "description": "Uniform random digits. This is the chance baseline in action.",
    "summary": {
-    "draws": 452,
+    "draws": 453,
     "last2": {
-     "n": 452,
+     "n": 453,
      "hits": 4,
-     "hit_rate": 0.00885,
-     "expected_hits": 4.52,
+     "hit_rate": 0.00883,
+     "expected_hits": 4.53,
      "chance_rate": 0.01,
-     "sd": 2.115,
+     "sd": 2.118,
      "p_value": 1.0
     },
     "back3": {
-     "n": 452,
+     "n": 453,
      "hits": 2,
      "hit_rate": 0.00442,
-     "expected_hits": 1.271,
+     "expected_hits": 1.273,
      "chance_rate": 0.00281,
      "sd": 1.126,
-     "p_value": 0.363
+     "p_value": 0.3637
     },
     "front3": {
-     "n": 268,
+     "n": 269,
      "hits": 1,
-     "hit_rate": 0.00373,
-     "expected_hits": 0.536,
+     "hit_rate": 0.00372,
+     "expected_hits": 0.538,
      "chance_rate": 0.002,
-     "sd": 0.731,
-     "p_value": 0.4152
+     "sd": 0.733,
+     "p_value": 0.4164
     },
     "first": {
-     "n": 452,
+     "n": 453,
      "hits": 0,
      "hit_rate": 0.0,
      "expected_hits": 0.0,
@@ -42,24 +42,24 @@
      "p_value": null
     },
     "digits": {
-     "n": 452,
-     "mean_matches": 0.6018,
+     "n": 453,
+     "mean_matches": 0.6049,
      "chance_mean": 0.6,
-     "chance_sd_of_mean": 0.0346,
+     "chance_sd_of_mean": 0.0345,
      "distribution": {
       "0": 248,
       "1": 142,
-      "2": 57,
+      "2": 58,
       "3": 4,
       "4": 1,
       "5": 0,
       "6": 0
      },
      "chance_distribution": {
-      "0": 240.21,
-      "1": 160.14,
-      "2": 44.48,
-      "3": 6.59,
+      "0": 240.74,
+      "1": 160.5,
+      "2": 44.58,
+      "3": 6.6,
       "4": 0.55,
       "5": 0.02,
       "6": 0.0
@@ -3231,6 +3231,13 @@
       "expected": 4.52,
       "lo": 0.374,
       "hi": 8.666
+     },
+     {
+      "date": "2026-12-17",
+      "hits": 4,
+      "expected": 4.53,
+      "lo": 0.379,
+      "hi": 8.681
      }
     ]
    }
@@ -3238,36 +3245,36 @@
   "hot": {
    "description": "Most frequent digit per position and most frequent 2/3-digit numbers over the last 60 draws.",
    "summary": {
-    "draws": 452,
+    "draws": 453,
     "last2": {
-     "n": 452,
+     "n": 453,
      "hits": 5,
-     "hit_rate": 0.01106,
-     "expected_hits": 4.52,
+     "hit_rate": 0.01104,
+     "expected_hits": 4.53,
      "chance_rate": 0.01,
-     "sd": 2.115,
-     "p_value": 0.8098
+     "sd": 2.118,
+     "p_value": 0.8101
     },
     "back3": {
-     "n": 452,
+     "n": 453,
      "hits": 2,
      "hit_rate": 0.00442,
-     "expected_hits": 1.271,
+     "expected_hits": 1.273,
      "chance_rate": 0.00281,
      "sd": 1.126,
-     "p_value": 0.363
+     "p_value": 0.3637
     },
     "front3": {
-     "n": 268,
+     "n": 269,
      "hits": 0,
      "hit_rate": 0.0,
-     "expected_hits": 0.536,
+     "expected_hits": 0.538,
      "chance_rate": 0.002,
-     "sd": 0.731,
+     "sd": 0.733,
      "p_value": 1.0
     },
     "first": {
-     "n": 452,
+     "n": 453,
      "hits": 0,
      "hit_rate": 0.0,
      "expected_hits": 0.0,
@@ -3276,24 +3283,24 @@
      "p_value": null
     },
     "digits": {
-     "n": 452,
-     "mean_matches": 0.604,
+     "n": 453,
+     "mean_matches": 0.6071,
      "chance_mean": 0.6,
-     "chance_sd_of_mean": 0.0346,
+     "chance_sd_of_mean": 0.0345,
      "distribution": {
       "0": 230,
       "1": 175,
-      "2": 43,
+      "2": 44,
       "3": 4,
       "4": 0,
       "5": 0,
       "6": 0
      },
      "chance_distribution": {
-      "0": 240.21,
-      "1": 160.14,
-      "2": 44.48,
-      "3": 6.59,
+      "0": 240.74,
+      "1": 160.5,
+      "2": 44.58,
+      "3": 6.6,
       "4": 0.55,
       "5": 0.02,
       "6": 0.0
@@ -6465,6 +6472,13 @@
       "expected": 4.52,
       "lo": 0.374,
       "hi": 8.666
+     },
+     {
+      "date": "2026-12-17",
+      "hits": 5,
+      "expected": 4.53,
+      "lo": 0.379,
+      "hi": 8.681
      }
     ]
    }
@@ -6472,36 +6486,36 @@
   "cold": {
    "description": "Least frequent digit per position and least frequent 2/3-digit numbers over the last 60 draws.",
    "summary": {
-    "draws": 452,
+    "draws": 453,
     "last2": {
-     "n": 452,
+     "n": 453,
      "hits": 7,
-     "hit_rate": 0.01549,
-     "expected_hits": 4.52,
+     "hit_rate": 0.01545,
+     "expected_hits": 4.53,
      "chance_rate": 0.01,
-     "sd": 2.115,
-     "p_value": 0.2298
+     "sd": 2.118,
+     "p_value": 0.2306
     },
     "back3": {
-     "n": 452,
+     "n": 453,
      "hits": 1,
      "hit_rate": 0.00221,
-     "expected_hits": 1.271,
+     "expected_hits": 1.273,
      "chance_rate": 0.00281,
      "sd": 1.126,
      "p_value": 1.0
     },
     "front3": {
-     "n": 268,
+     "n": 269,
      "hits": 0,
      "hit_rate": 0.0,
-     "expected_hits": 0.536,
+     "expected_hits": 0.538,
      "chance_rate": 0.002,
-     "sd": 0.731,
+     "sd": 0.733,
      "p_value": 1.0
     },
     "first": {
-     "n": 452,
+     "n": 453,
      "hits": 0,
      "hit_rate": 0.0,
      "expected_hits": 0.0,
@@ -6510,13 +6524,13 @@
      "p_value": null
     },
     "digits": {
-     "n": 452,
-     "mean_matches": 0.5465,
+     "n": 453,
+     "mean_matches": 0.5475,
      "chance_mean": 0.6,
-     "chance_sd_of_mean": 0.0346,
+     "chance_sd_of_mean": 0.0345,
      "distribution": {
       "0": 249,
-      "1": 165,
+      "1": 166,
       "2": 33,
       "3": 4,
       "4": 1,
@@ -6524,10 +6538,10 @@
       "6": 0
      },
      "chance_distribution": {
-      "0": 240.21,
-      "1": 160.14,
-      "2": 44.48,
-      "3": 6.59,
+      "0": 240.74,
+      "1": 160.5,
+      "2": 44.58,
+      "3": 6.6,
       "4": 0.55,
       "5": 0.02,
       "6": 0.0
@@ -9699,6 +9713,13 @@
       "expected": 4.52,
       "lo": 0.374,
       "hi": 8.666
+     },
+     {
+      "date": "2026-12-17",
+      "hits": 7,
+      "expected": 4.53,
+      "lo": 0.379,
+      "hi": 8.681
      }
     ]
    }
@@ -9706,36 +9727,36 @@
   "overdue": {
    "description": "The numbers that have gone the longest without appearing (the gambler's fallacy, made explicit).",
    "summary": {
-    "draws": 452,
+    "draws": 453,
     "last2": {
-     "n": 452,
+     "n": 453,
      "hits": 4,
-     "hit_rate": 0.00885,
-     "expected_hits": 4.52,
+     "hit_rate": 0.00883,
+     "expected_hits": 4.53,
      "chance_rate": 0.01,
-     "sd": 2.115,
+     "sd": 2.118,
      "p_value": 1.0
     },
     "back3": {
-     "n": 452,
+     "n": 453,
      "hits": 0,
      "hit_rate": 0.0,
-     "expected_hits": 1.271,
+     "expected_hits": 1.273,
      "chance_rate": 0.00281,
      "sd": 1.126,
-     "p_value": 0.643
+     "p_value": 0.6432
     },
     "front3": {
-     "n": 268,
+     "n": 269,
      "hits": 1,
-     "hit_rate": 0.00373,
-     "expected_hits": 0.536,
+     "hit_rate": 0.00372,
+     "expected_hits": 0.538,
      "chance_rate": 0.002,
-     "sd": 0.731,
-     "p_value": 0.4152
+     "sd": 0.733,
+     "p_value": 0.4164
     },
     "first": {
-     "n": 452,
+     "n": 453,
      "hits": 0,
      "hit_rate": 0.0,
      "expected_hits": 0.0,
@@ -9744,12 +9765,12 @@
      "p_value": null
     },
     "digits": {
-     "n": 452,
-     "mean_matches": 0.5597,
+     "n": 453,
+     "mean_matches": 0.5585,
      "chance_mean": 0.6,
-     "chance_sd_of_mean": 0.0346,
+     "chance_sd_of_mean": 0.0345,
      "distribution": {
-      "0": 249,
+      "0": 250,
       "1": 156,
       "2": 44,
       "3": 3,
@@ -9758,10 +9779,10 @@
       "6": 0
      },
      "chance_distribution": {
-      "0": 240.21,
-      "1": 160.14,
-      "2": 44.48,
-      "3": 6.59,
+      "0": 240.74,
+      "1": 160.5,
+      "2": 44.58,
+      "3": 6.6,
       "4": 0.55,
       "5": 0.02,
       "6": 0.0
@@ -12933,6 +12954,13 @@
       "expected": 4.52,
       "lo": 0.374,
       "hi": 8.666
+     },
+     {
+      "date": "2026-12-17",
+      "hits": 4,
+      "expected": 4.53,
+      "lo": 0.379,
+      "hi": 8.681
      }
     ]
    }
@@ -12940,36 +12968,36 @@
   "weighted": {
    "description": "Random, but each number weighted by how often it appeared in the last 60 draws.",
    "summary": {
-    "draws": 452,
+    "draws": 453,
     "last2": {
-     "n": 452,
+     "n": 453,
      "hits": 3,
-     "hit_rate": 0.00664,
-     "expected_hits": 4.52,
+     "hit_rate": 0.00662,
+     "expected_hits": 4.53,
      "chance_rate": 0.01,
-     "sd": 2.115,
-     "p_value": 0.6377
+     "sd": 2.118,
+     "p_value": 0.6378
     },
     "back3": {
-     "n": 452,
+     "n": 453,
      "hits": 0,
      "hit_rate": 0.0,
-     "expected_hits": 1.271,
+     "expected_hits": 1.273,
      "chance_rate": 0.00281,
      "sd": 1.126,
-     "p_value": 0.643
+     "p_value": 0.6432
     },
     "front3": {
-     "n": 268,
+     "n": 269,
      "hits": 0,
      "hit_rate": 0.0,
-     "expected_hits": 0.536,
+     "expected_hits": 0.538,
      "chance_rate": 0.002,
-     "sd": 0.731,
+     "sd": 0.733,
      "p_value": 1.0
     },
     "first": {
-     "n": 452,
+     "n": 453,
      "hits": 0,
      "hit_rate": 0.0,
      "expected_hits": 0.0,
@@ -12978,13 +13006,13 @@
      "p_value": null
     },
     "digits": {
-     "n": 452,
-     "mean_matches": 0.5243,
+     "n": 453,
+     "mean_matches": 0.5254,
      "chance_mean": 0.6,
-     "chance_sd_of_mean": 0.0346,
+     "chance_sd_of_mean": 0.0345,
      "distribution": {
       "0": 263,
-      "1": 144,
+      "1": 145,
       "2": 42,
       "3": 3,
       "4": 0,
@@ -12992,10 +13020,10 @@
       "6": 0
      },
      "chance_distribution": {
-      "0": 240.21,
-      "1": 160.14,
-      "2": 44.48,
-      "3": 6.59,
+      "0": 240.74,
+      "1": 160.5,
+      "2": 44.58,
+      "3": 6.6,
       "4": 0.55,
       "5": 0.02,
       "6": 0.0
@@ -16167,12 +16195,19 @@
       "expected": 4.52,
       "lo": 0.374,
       "hi": 8.666
+     },
+     {
+      "date": "2026-12-17",
+      "hits": 3,
+      "expected": 4.53,
+      "lo": 0.379,
+      "hi": 8.681
      }
     ]
    }
   }
  },
  "from": "2007-12-30",
- "to": "2026-12-01",
+ "to": "2026-12-17",
  "tests": 15
 }

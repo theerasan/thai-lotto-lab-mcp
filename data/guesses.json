@@ -90,6 +90,229 @@
    "model": "claude-opus-5-5",
    "generated_at": "2026-12-07T14:40:52+00:00"
   },
+  "result_draw": "2026-12-17",
+  "evaluation": {
+   "result": {
+    "date": "2026-12-17",
+    "first": "605203",
+    "last2": "01",
+    "back3": [
+     "703",
+     "747"
+    ],
+    "front3": [
+     "062",
+     "766"
+    ],
+    "source": "glo"
+   },
+   "published_before_draw": true,
+   "strategies": {
+    "random": {
+     "last2": {
+      "hit": false,
+      "p": 0.01
+     },
+     "back3": {
+      "hit": false,
+      "p": 0.002
+     },
+     "first": {
+      "hit": false,
+      "p": 1e-06
+     },
+     "digits": {
+      "matches": 2,
+      "expected": 0.6
+     },
+     "front3": {
+      "hit": false,
+      "p": 0.002
+     }
+    },
+    "hot": {
+     "last2": {
+      "hit": false,
+      "p": 0.01
+     },
+     "back3": {
+      "hit": false,
+      "p": 0.002
+     },
+     "first": {
+      "hit": false,
+      "p": 1e-06
+     },
+     "digits": {
+      "matches": 2,
+      "expected": 0.6
+     },
+     "front3": {
+      "hit": false,
+      "p": 0.002
+     }
+    },
+    "cold": {
+     "last2": {
+      "hit": false,
+      "p": 0.01
+     },
+     "back3": {
+      "hit": false,
+      "p": 0.002
+     },
+     "first": {
+      "hit": false,
+      "p": 1e-06
+     },
+     "digits": {
+      "matches": 1,
+      "expected": 0.6
+     },
+     "front3": {
+      "hit": false,
+      "p": 0.002
+     }
+    },
+    "overdue": {
+     "last2": {
+      "hit": false,
+      "p": 0.01
+     },
+     "back3": {
+      "hit": false,
+      "p": 0.002
+     },
+     "first": {
+      "hit": false,
+      "p": 1e-06
+     },
+     "digits": {
+      "matches": 0,
+      "expected": 0.6
+     },
+     "front3": {
+      "hit": false,
+      "p": 0.002
+     }
+    },
+    "weighted": {
+     "last2": {
+      "hit": false,
+      "p": 0.01
+     },
+     "back3": {
+      "hit": false,
+      "p": 0.002
+     },
+     "first": {
+      "hit": false,
+      "p": 1e-06
+     },
+     "digits": {
+      "matches": 1,
+      "expected": 0.6
+     },
+     "front3": {
+      "hit": false,
+      "p": 0.002
+     }
+    }
+   },
+   "evaluated_at": "2026-12-17T15:57:12+00:00"
+  }
+ },
+ {
+  "based_on_draw": "2026-12-17",
+  "target_draw_estimate": "2027-01-02",
+  "published_at": "2026-12-17T15:57:12+00:00",
+  "headline_strategy": "hot",
+  "strategies": {
+   "random": {
+    "first": "662485",
+    "front3": "209",
+    "back3": "490",
+    "last2": "31",
+    "notes": {}
+   },
+   "hot": {
+    "first": "807662",
+    "front3": "602",
+    "back3": "408",
+    "last2": "06",
+    "notes": {
+     "window_draws": 60,
+     "first_digit_counts": [
+      9,
+      10,
+      12,
+      11,
+      9,
+      9
+     ],
+     "last2_count_in_window": 4,
+     "back3_count_in_window": 2,
+     "front3_count_in_window": 2
+    }
+   },
+   "cold": {
+    "first": "920138",
+    "front3": "456",
+    "back3": "931",
+    "last2": "97",
+    "notes": {
+     "window_draws": 60,
+     "first_digit_counts": [
+      3,
+      2,
+      4,
+      2,
+      1,
+      3
+     ],
+     "last2_count_in_window": 0,
+     "back3_count_in_window": 0,
+     "front3_count_in_window": 0
+    }
+   },
+   "overdue": {
+    "first": "868938",
+    "front3": "745",
+    "back3": "684",
+    "last2": "13",
+    "notes": {
+     "last2_draws_since": null,
+     "back3_draws_since": null,
+     "front3_draws_since": null
+    }
+   },
+   "weighted": {
+    "first": "037293",
+    "front3": "334",
+    "back3": "791",
+    "last2": "60",
+    "notes": {
+     "window_draws": 60,
+     "first_digit_counts": [
+      6,
+      9,
+      12,
+      9,
+      6,
+      6
+     ],
+     "last2_count_in_window": 0,
+     "back3_count_in_window": 0,
+     "front3_count_in_window": 1
+    }
+   }
+  },
+  "sha256": "95e253fc3e2183b908c40b7c217568b258d277da7510ba367b8be01893984310",
+  "explanation": {
+   "text": "For the draw expected on 2 January 2027, using results through 17 December 2026, the random strategy simply generated every number by chance. The hot strategy picked the most frequent recent results, such as 06, which appeared 4 times in the last 60 draws against an expected 0.6. The cold strategy chose numbers missing from those 60 draws, like 97. The overdue strategy took 13, which hasn't appeared anywhere in our records. The weighted strategy favoured digits in proportion to how often they turned up recently. Statistical tests show the first-prize digits are consistent with pure randomness, so these streaks and gaps are ordinary noise. These are not tips: every number here has exactly the same odds as any other, such as 1 in 100 for the last two digits.",
+   "model": "claude-opus-5-5",
+   "generated_at": "2026-12-17T15:57:19+00:00"
+  },
   "result_draw": null,
   "evaluation": null
  }
